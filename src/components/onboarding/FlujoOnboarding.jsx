@@ -29,6 +29,7 @@ import {
   pasoEsValido,
   respuestasIniciales,
 } from '../../utils/onboardingReglas';
+import { validarFechaNacimientoNuevoUsuario } from '../../utils/validacionRegistro';
 
 const MENSAJE_GUARDADO = 'No se pudieron guardar tus preferencias. Tus respuestas se conservan; puedes intentarlo de nuevo.';
 const MENSAJE_CATALOGO = 'No pudimos cargar las opciones del onboarding.';
@@ -70,6 +71,7 @@ export function FlujoOnboarding({ onCompletar }) {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [errorPropuestaTexto, setErrorPropuestaTexto] = useState('');
+  const [errorFechaNacimiento, setErrorFechaNacimiento] = useState('');
   const [haComenzado, setHaComenzado] = useState(() => Boolean(borradorInicial));
   const [resumen, setResumen] = useState(null);
   const enCurso = useRef(false);
@@ -113,6 +115,7 @@ export function FlujoOnboarding({ onCompletar }) {
     setAviso('');
     setError('');
     setErrorPropuestaTexto('');
+    setErrorFechaNacimiento('');
     setPaso(siguiente);
   }
 
@@ -299,7 +302,12 @@ export function FlujoOnboarding({ onCompletar }) {
     contenido = (
       <PasoFechaNacimiento
         valor={respuestas.fechaNacimiento}
-        onCambiar={(valor) => setRespuestas((actual) => ({ ...actual, fechaNacimiento: valor }))}
+        error={errorFechaNacimiento}
+        onCambiar={(valor) => {
+          setRespuestas((actual) => ({ ...actual, fechaNacimiento: valor }));
+          if (errorFechaNacimiento) setErrorFechaNacimiento('');
+          if (aviso) setAviso('');
+        }}
       />
     );
   } else if (paso === 7) {
