@@ -3,6 +3,8 @@
 // La validación del backend (routes/preferencias.js) sigue siendo la autoridad;
 // estas reglas solo dan retroalimentación inmediata.
 
+import { validarFechaNacimientoNuevoUsuario } from './validacionRegistro.js';
+
 export const LONGITUD_PROPUESTA = Object.freeze({ min: 3, max: 80 });
 const CARACTERES_PROPUESTA = /^[\p{L}\p{N} .,'&()/-]+$/u;
 
@@ -79,7 +81,7 @@ export function pasoEsValido(paso, respuestas) {
   if (paso === 3) return Array.isArray(respuestas.motivaciones) && respuestas.motivaciones.length > 0;
   if (paso === 4) return respuestas.genero !== null && respuestas.genero !== undefined;
   if (paso === 5) return respuestas.licenciatura !== null && respuestas.licenciatura !== undefined;
-  if (paso === 6) return !!respuestas.fechaNacimiento;
+  if (paso === 6) return !validarFechaNacimientoNuevoUsuario(respuestas.fechaNacimiento);
   if (paso === 7) return respuestas.disposicion !== null && respuestas.disposicion !== undefined;
   if (paso === 8) return /^\d{10}$/.test(respuestas.telefono || '');
   if (paso === 9) {
