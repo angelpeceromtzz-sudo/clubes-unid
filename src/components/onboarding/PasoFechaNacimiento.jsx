@@ -11,10 +11,10 @@ export function PasoFechaNacimiento({ valor, onCambiar, error: errorExterno }) {
   return (
     <div>
       <h2 id="titulo-paso" tabIndex={-1} className={`text-2xl font-black tracking-tight outline-none sm:text-3xl ${modoOscuro ? 'text-white' : 'text-slate-900'}`}>
-        ?Cu?l es tu fecha de nacimiento?
+        ¿Cuál es tu fecha de nacimiento?
       </h2>
       <p className={`mt-2 text-sm ${textoSecundario}`}>
-        La usamos para calcular tu edad y personalizar tu experiencia. Edad permitida: 11 a 100 a?os. Se acepta si cumples la edad en este a?o.
+        La usamos para calcular tu edad y personalizar tu experiencia. Edad permitida: 11 a 100 años. Se acepta si cumples la edad en este año.
       </p>
 
       <div className="mt-6">
@@ -32,11 +32,11 @@ export function PasoFechaNacimiento({ valor, onCambiar, error: errorExterno }) {
           max={rango.max}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={error ? 'onboarding-fecha-nacimiento-error' : 'onboarding-fecha-nacimiento-ayuda'}
-          className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 ${
+          className={`box-border block min-h-[44px] w-full max-w-full min-w-0 rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 ${
             error
               ? 'border-red-400 focus:ring-red-400/40'
               : modoOscuro ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-          }`}
+          } ${modoOscuro && !error ? '' : ''}`}
         />
         {error ? (
           <p id="onboarding-fecha-nacimiento-error" role="alert" className="mt-2 text-xs font-medium text-red-400">
@@ -44,7 +44,7 @@ export function PasoFechaNacimiento({ valor, onCambiar, error: errorExterno }) {
           </p>
         ) : (
           <p id="onboarding-fecha-nacimiento-ayuda" className={`mt-2 text-xs ${textoSecundario}`}>
-            Debe corresponder a una edad entre 11 y 100 a?os.
+            Debe corresponder a una edad entre 11 y 100 años.
           </p>
         )}
       </div>
