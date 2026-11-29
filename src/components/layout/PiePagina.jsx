@@ -40,22 +40,21 @@ export function PiePagina() {
               <h3 className={`text-xs sm:text-sm font-black uppercase tracking-widest ${tema.title}`}>Contacto</h3>
               <h3 className={`text-xs sm:text-sm font-black uppercase tracking-widest ${tema.title}`}>Legal</h3>
 
-              <a href="mailto:00906641@red.unid.mx" className={`text-xs sm:text-sm font-medium transition-colors duration-200 hover:text-amber-400 ${tema.subtitle}`}>
-                00906641@red.unid.mx
+              {/* Correo de ejemplo: reemplazar por el correo oficial cuando se defina. */}
+              <a href="mailto:correo@ejemplo.com" className={`text-xs sm:text-sm font-medium transition-colors duration-200 hover:text-amber-400 ${tema.subtitle}`}>
+                correo@ejemplo.com
               </a>
               <Link to="/terminos" state={{ rutaOrigen }} className={`text-xs sm:text-sm font-medium transition-colors duration-200 hover:text-amber-400 ${tema.subtitle}`}>
                 Términos y Condiciones
               </Link>
 
-              <a href="tel:+529812240307" className={`text-xs sm:text-sm font-medium transition-colors duration-200 hover:text-amber-400 ${tema.subtitle}`}>
-                +52 981 224 0307
+              {/* Teléfono de ejemplo: reemplazar por el número oficial cuando se defina. */}
+              <a href="tel:+529811234567" className={`text-xs sm:text-sm font-medium transition-colors duration-200 hover:text-amber-400 ${tema.subtitle}`}>
+                +52 981 123 4567
               </a>
               <Link to="/privacidad" state={{ rutaOrigen }} className={`text-xs sm:text-sm font-medium transition-colors duration-200 hover:text-amber-400 ${tema.subtitle}`}>
                 Aviso de Privacidad
               </Link>
-               <a href="tel:+529711006540" className={`text-xs sm:text-sm font-medium transition-colors duration-200 hover:text-amber-400 ${tema.subtitle}`}>
-                +52 971 100 6540
-              </a>
 
               <span className={`text-xs sm:text-sm font-medium ${tema.subtitle}`}>Campeche, Campeche, MX</span>
               <Link to="/reportar-problemas" state={{ rutaOrigen }} className={`text-xs sm:text-sm font-medium transition-colors duration-200 hover:text-amber-400 ${tema.subtitle}`}>
