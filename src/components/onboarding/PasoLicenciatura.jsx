@@ -84,7 +84,7 @@ export function PasoLicenciatura({ valor, onCambiar }) {
             aria-haspopup="dialog"
             aria-expanded={abierto}
             onClick={() => setAbierto((actual) => !actual)}
-            className={`flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-3 text-left text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-amber-400/50 ${
+            className={`box-border flex min-w-0 max-w-full w-full items-center justify-between gap-3 rounded-lg border px-3 py-3 text-left text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-amber-400/50 ${
               modoOscuro ? 'border-slate-700 bg-[#18223f] text-white hover:border-slate-500' : 'border-slate-300 bg-white text-slate-900 hover:border-slate-400'
             }`}
           >
