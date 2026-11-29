@@ -66,7 +66,7 @@ export function PasoActividades({
           placeholder="Ej. Club de robótica"
           aria-invalid={errorPropuesta ? 'true' : 'false'}
           aria-describedby={errorPropuesta ? idErrorPropuesta : undefined}
-          className={`mt-2 w-full rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/60 ${
+          className={`mt-2 box-border block min-w-0 max-w-full w-full rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/60 ${
             modoOscuro ? 'border-slate-700 bg-[#0e162c] text-white placeholder-slate-500' : 'border-slate-300 bg-white text-slate-900 placeholder-slate-400'
           }`}
         />
