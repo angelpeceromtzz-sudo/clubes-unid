@@ -112,8 +112,14 @@ function validarFechaNacimientoOnboarding(valor) {
   if (Number.isNaN(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== valor) {
     throw new ErrorValidacion('La fecha de nacimiento no es válida');
   }
-  if (valor > new Date().toISOString().slice(0, 10)) {
+  const hoyIso = new Date().toISOString().slice(0, 10);
+  if (valor > hoyIso) {
     throw new ErrorValidacion('La fecha de nacimiento no puede ser futura');
+  }
+  const anioNacimiento = Number(valor.slice(0, 4));
+  const edadAnio = new Date().getFullYear() - anioNacimiento;
+  if (edadAnio < 11 || edadAnio > 100) {
+    throw new ErrorValidacion('La fecha de nacimiento debe corresponder a una edad entre 11 y 100 años');
   }
   return valor;
 }
@@ -192,14 +198,19 @@ export function validarPreferencias(body, indice) {
     throw new ErrorValidacion('La disposición no es válida');
   }
 
-  const telefono = body.telefono_contacto ?? null;
+  const telefonoCrudo = body.telefono_contacto ?? null;
+  const telefonoNormalizado = telefonoCrudo === null || telefonoCrudo === undefined
+    ? ''
+    : String(telefonoCrudo).replace(/\D/g, '').slice(0, 10);
+  const telefonoTieneContenido = telefonoCrudo !== null && telefonoCrudo !== undefined && String(telefonoCrudo).trim() !== '';
   if (esOnboarding) {
-    if (!/^\d{10}$/.test(String(telefono))) {
-      throw new ErrorValidacion('El teléfono debe ser de 10 dígitos');
+    if (!/^\d{10}$/.test(telefonoNormalizado)) {
+      throw new ErrorValidacion('El teléfono debe tener 10 dígitos');
     }
-  } else if (telefono !== null && telefono !== '' && !/^\d{10}$/.test(String(telefono))) {
-    throw new ErrorValidacion('El teléfono debe ser de 10 dígitos');
+  } else if (telefonoTieneContenido && !/^\d{10}$/.test(telefonoNormalizado)) {
+    throw new ErrorValidacion('El teléfono debe tener 10 dígitos');
   }
+  const telefono = telefonoNormalizado || null;
 
   let idLicenciatura = null;
   let fechaNacimiento = null;

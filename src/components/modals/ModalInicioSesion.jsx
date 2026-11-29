@@ -30,6 +30,7 @@ import {
   normalizarNombreOtp,
   validarNombreOtp,
 } from '../../utils/nombreOtp';
+import { validarCorreo } from '../../utils/validacionRegistro';
 
 const OTP_HABILITADO = esOtpHabilitado(import.meta.env.VITE_AUTH_OTP_ENABLED);
 
@@ -45,17 +46,7 @@ const MENSAJE_CODIGO_ENVIADO =
   'Si el correo es válido, enviamos un código de 6 dígitos. Revisa tu bandeja de entrada y la carpeta de spam.';
 
 function validarCorreoOtp(valor) {
-  const correo = normalizarCorreoOtp(valor);
-
-  if (!correo) {
-    return 'Ingresa tu correo institucional.';
-  }
-
-  if (!esCorreoOtpValido(correo)) {
-    return 'Usa un correo @red.unid.mx o @unid.mx.';
-  }
-
-  return '';
+  return validarCorreo(valor, { dominiosPermitidos: ['red.unid.mx', 'unid.mx'] });
 }
 
 function validarCodigoOtp(valor) {

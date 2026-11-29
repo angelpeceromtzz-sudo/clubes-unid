@@ -3,6 +3,8 @@
 // La validación del backend (routes/preferencias.js) sigue siendo la autoridad;
 // estas reglas solo dan retroalimentación inmediata.
 
+import { normalizarTelefono, validarFechaNacimientoNuevoUsuario, validarTelefono } from './validacionRegistro.js';
+
 export const LONGITUD_PROPUESTA = Object.freeze({ min: 3, max: 80 });
 const CARACTERES_PROPUESTA = /^[\p{L}\p{N} .,'&()/-]+$/u;
 
@@ -79,9 +81,9 @@ export function pasoEsValido(paso, respuestas) {
   if (paso === 3) return Array.isArray(respuestas.motivaciones) && respuestas.motivaciones.length > 0;
   if (paso === 4) return respuestas.genero !== null && respuestas.genero !== undefined;
   if (paso === 5) return respuestas.licenciatura !== null && respuestas.licenciatura !== undefined;
-  if (paso === 6) return !!respuestas.fechaNacimiento;
+  if (paso === 6) return !validarFechaNacimientoNuevoUsuario(respuestas.fechaNacimiento);
   if (paso === 7) return respuestas.disposicion !== null && respuestas.disposicion !== undefined;
-  if (paso === 8) return /^\d{10}$/.test(respuestas.telefono || '');
+  if (paso === 8) return !validarTelefono(respuestas.telefono, { requerido: true });
   if (paso === 9) {
     if (respuestas.disposicion !== 'responsable') return true;
     return Array.isArray(respuestas.actividadesResponsable) && respuestas.actividadesResponsable.length > 0;
@@ -135,7 +137,7 @@ export function construirPayload(respuestas, origen) {
     motivaciones: [...respuestas.motivaciones],
     genero: respuestas.genero ?? null,
     disposicion_responsable: respuestas.disposicion ?? null,
-    telefono_contacto: respuestas.telefono ?? null,
+    telefono_contacto: normalizarTelefono(respuestas.telefono) || null,
     ...(origen === 'onboarding' ? {
       id_licenciatura: respuestas.licenciatura ?? null,
       fecha_nacimiento: respuestas.fechaNacimiento ?? null,

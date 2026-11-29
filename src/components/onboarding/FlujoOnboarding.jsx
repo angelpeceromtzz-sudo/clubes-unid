@@ -29,6 +29,7 @@ import {
   pasoEsValido,
   respuestasIniciales,
 } from '../../utils/onboardingReglas';
+import { validarFechaNacimientoNuevoUsuario, validarTelefono } from '../../utils/validacionRegistro';
 
 const MENSAJE_GUARDADO = 'No se pudieron guardar tus preferencias. Tus respuestas se conservan; puedes intentarlo de nuevo.';
 const MENSAJE_CATALOGO = 'No pudimos cargar las opciones del onboarding.';
@@ -70,6 +71,8 @@ export function FlujoOnboarding({ onCompletar }) {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [errorPropuestaTexto, setErrorPropuestaTexto] = useState('');
+  const [errorFechaNacimiento, setErrorFechaNacimiento] = useState('');
+  const [errorTelefono, setErrorTelefono] = useState('');
   const [haComenzado, setHaComenzado] = useState(() => Boolean(borradorInicial));
   const [resumen, setResumen] = useState(null);
   const enCurso = useRef(false);
@@ -113,6 +116,8 @@ export function FlujoOnboarding({ onCompletar }) {
     setAviso('');
     setError('');
     setErrorPropuestaTexto('');
+    setErrorFechaNacimiento('');
+    setErrorTelefono('');
     setPaso(siguiente);
   }
 
@@ -164,6 +169,22 @@ export function FlujoOnboarding({ onCompletar }) {
       const mensaje = errorPropuesta(respuestas.propuesta);
       if (mensaje) {
         setErrorPropuestaTexto(mensaje);
+        return;
+      }
+    }
+    if (paso === 6) {
+      const mensajeFecha = validarFechaNacimientoNuevoUsuario(respuestas.fechaNacimiento);
+      if (mensajeFecha) {
+        setErrorFechaNacimiento(mensajeFecha);
+        setAviso(mensajeFecha);
+        return;
+      }
+    }
+    if (paso === 8) {
+      const mensajeTelefono = validarTelefono(respuestas.telefono, { requerido: true });
+      if (mensajeTelefono) {
+        setErrorTelefono(mensajeTelefono);
+        setAviso(mensajeTelefono);
         return;
       }
     }
@@ -299,7 +320,12 @@ export function FlujoOnboarding({ onCompletar }) {
     contenido = (
       <PasoFechaNacimiento
         valor={respuestas.fechaNacimiento}
-        onCambiar={(valor) => setRespuestas((actual) => ({ ...actual, fechaNacimiento: valor }))}
+        error={errorFechaNacimiento}
+        onCambiar={(valor) => {
+          setRespuestas((actual) => ({ ...actual, fechaNacimiento: valor }));
+          if (errorFechaNacimiento) setErrorFechaNacimiento('');
+          if (aviso) setAviso('');
+        }}
       />
     );
   } else if (paso === 7) {
@@ -313,7 +339,13 @@ export function FlujoOnboarding({ onCompletar }) {
     contenido = (
       <PasoTelefono
         valor={respuestas.telefono}
-        onCambiar={(valor) => setRespuestas((actual) => ({ ...actual, telefono: valor }))}
+        error={errorTelefono}
+        requerido
+        onCambiar={(valor) => {
+          setRespuestas((actual) => ({ ...actual, telefono: valor }));
+          if (errorTelefono) setErrorTelefono('');
+          if (aviso) setAviso('');
+        }}
       />
     );
   } else if (paso === 9) {

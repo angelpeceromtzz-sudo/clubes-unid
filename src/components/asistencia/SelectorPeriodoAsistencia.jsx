@@ -13,7 +13,7 @@ export function SelectorPeriodoAsistencia({ periodos, valor, onChange }) {
         value={valor || ''}
         onChange={(e) => onChange(e.target.value)}
         aria-label="Seleccionar periodo (cuatrimestre)"
-        className={`w-full sm:w-auto min-w-[220px] border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 cursor-pointer ${
+        className={`box-border max-w-full w-full sm:w-auto min-w-[220px] border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 cursor-pointer ${
           modoOscuro
             ? 'bg-[#18223f] border-slate-700 text-white'
             : 'bg-white border-slate-300 text-slate-900'
