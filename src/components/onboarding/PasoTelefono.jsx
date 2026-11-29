@@ -12,15 +12,15 @@ export function PasoTelefono({ valor, onCambiar, error: errorExterno, requerido 
   return (
     <div>
       <h2 id="titulo-paso" tabIndex={-1} className={`text-2xl font-black tracking-tight outline-none sm:text-3xl ${modoOscuro ? 'text-white' : 'text-slate-900'}`}>
-        ?Cu?l es tu n?mero de tel?fono?
+        ¿Cuál es tu número de teléfono?
       </h2>
       <p className={`mt-2 text-sm ${textoSecundario}`}>
-        Escribe un n?mero de contacto de 10 d?gitos. Puedes usar espacios, guiones o par?ntesis; se normalizar?n autom?ticamente.
+        Escribe un número de contacto de 10 dígitos. Puedes usar espacios, guiones o paréntesis; se normalizarán automáticamente.
       </p>
 
       <div className="mt-6">
         <label htmlFor="onboarding-telefono" className={`mb-1 block text-xs font-bold uppercase tracking-wider ${textoSecundario}`}>
-          Tel?fono (10 d?gitos){requerido && <span className="text-red-500" aria-hidden="true"> *</span>}
+          Teléfono (10 dígitos){requerido && <span className="text-red-500" aria-hidden="true"> *</span>}
         </label>
         <input
           id="onboarding-telefono"
@@ -38,7 +38,7 @@ export function PasoTelefono({ valor, onCambiar, error: errorExterno, requerido 
           placeholder="Ej: (981) 123-4567"
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={error ? 'onboarding-telefono-error' : 'onboarding-telefono-ayuda'}
-          className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 ${
+          className={`box-border block min-h-[44px] w-full max-w-full min-w-0 rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 ${
             error
               ? 'border-red-400 focus:ring-red-400/40'
               : modoOscuro ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
@@ -50,7 +50,7 @@ export function PasoTelefono({ valor, onCambiar, error: errorExterno, requerido 
           </p>
         ) : (
           <p id="onboarding-telefono-ayuda" className={`mt-2 text-xs ${textoSecundario}`}>
-            Solo se guardar?n 10 d?gitos.
+            Solo se guardarán 10 dígitos.
           </p>
         )}
       </div>
