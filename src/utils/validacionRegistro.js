@@ -3,6 +3,7 @@
 
 export const EDAD_MINIMA_REGISTRO = 11;
 export const EDAD_MAXIMA_REGISTRO = 100;
+export const LONGITUD_TELEFONO = 10;
 
 const RE_FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -60,4 +61,28 @@ export function obtenerRangoFechaNacimiento(fechaReferencia = new Date()) {
   const min = `${anio - EDAD_MAXIMA_REGISTRO}-01-01`;
   const hoyIso = `${anio}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
   return { min, max: max < hoyIso ? max : hoyIso };
+}
+
+export function normalizarTelefono(valor) {
+  return String(valor ?? '').replace(/\D/g, '').slice(0, LONGITUD_TELEFONO);
+}
+
+export function formatearTelefonoEntrada(valor) {
+  const digitos = normalizarTelefono(valor);
+  if (digitos.length <= 3) return digitos;
+  if (digitos.length <= 6) return `(${digitos.slice(0, 3)}) ${digitos.slice(3)}`;
+  return `(${digitos.slice(0, 3)}) ${digitos.slice(3, 6)}-${digitos.slice(6, 10)}`;
+}
+
+export function validarTelefono(valor, { requerido = false } = {}) {
+  const crudo = String(valor ?? '').trim();
+  const digitos = normalizarTelefono(crudo);
+  if (!digitos) {
+    if (!requerido) return '';
+    return crudo ? `El tel?fono debe tener ${LONGITUD_TELEFONO} d?gitos.` : 'Ingresa tu n?mero de tel?fono.';
+  }
+  if (digitos.length !== LONGITUD_TELEFONO) {
+    return `El tel?fono debe tener ${LONGITUD_TELEFONO} d?gitos.`;
+  }
+  return '';
 }
