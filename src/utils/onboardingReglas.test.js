@@ -11,6 +11,7 @@ import {
   respuestasIniciales,
   TIPOS_CORREO,
 } from './onboardingReglas.js';
+import { validarFechaNacimientoNuevoUsuario } from './validacionRegistro.js';
 
 const actividades = [
   { id: 10, id_categoria: 1, nombre: 'Fútbol' },
@@ -92,7 +93,28 @@ test('construirPayload usa null cuando no se responde el género', () => {
   assert.equal(construirPayload(respuestasIniciales(), 'onboarding').genero, null);
 });
 
+describe('validaci?n de fecha de nacimiento para nuevo usuario', () => {
+  const ref = new Date('2026-11-29T12:00:00Z');
+
+  test('acepta 11 y 100 a?os por a?o calendario, incluso si a?n no cumple a?os', () => {
+    assert.equal(validarFechaNacimientoNuevoUsuario('2015-12-31', ref), '');
+    assert.equal(validarFechaNacimientoNuevoUsuario('1926-01-01', ref), '');
+  });
+
+  test('rechaza edades fuera de rango por a?o calendario', () => {
+    assert.match(validarFechaNacimientoNuevoUsuario('2016-01-01', ref), /entre 11 y 100/);
+    assert.match(validarFechaNacimientoNuevoUsuario('1925-12-31', ref), /entre 11 y 100/);
+  });
+
+  test('rechaza fechas inv?lidas o futuras', () => {
+    assert.match(validarFechaNacimientoNuevoUsuario('', ref), /Selecciona/);
+    assert.match(validarFechaNacimientoNuevoUsuario('2025-02-30', ref), /v?lida/);
+    assert.match(validarFechaNacimientoNuevoUsuario('2026-11-30', ref), /futura/);
+  });
+});
+
 describe('pasoEsValido', () => {
+  const base = () => respuestasIniciales();
   test('paso 1 exige al menos una categoría', () => {
     assert.equal(pasoEsValido(1, respuestasIniciales()), false);
     assert.equal(pasoEsValido(1, { ...respuestasIniciales(), categorias: [1] }), true);
