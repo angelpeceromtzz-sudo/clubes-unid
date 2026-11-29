@@ -47,7 +47,7 @@ export function SeccionAsistencia({ clubesDetalle, clubAsistenciaId, seleccionar
         <div>
           <label className={`block text-xs font-bold uppercase tracking-wider ${modoOscuro ? 'text-slate-400' : 'text-slate-600'} mb-1`}>Seleccionar Club</label>
           <select value={clubAsistenciaId} onChange={e => seleccionarClubAsistencia(e.target.value)}
-            className={`${modoOscuro ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'} border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 min-w-[200px]`}>
+            className={`box-border min-w-0 max-w-full ${modoOscuro ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'} border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 min-w-[200px]`}>
             <option value="">Seleccione un club</option>
             {clubesDetalle.map(c => <option key={c.id_club} value={c.id_club}>{c.nombre_club}</option>)}
           </select>
