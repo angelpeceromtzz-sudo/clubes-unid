@@ -1,11 +1,27 @@
-// Reglas puras de validaci?n para registro de nuevos usuarios.
-// Se comparten entre UI y pruebas; el backend mantiene su propia validaci?n autoritativa.
+// Reglas puras de validación para registro de nuevos usuarios.
+// Se comparten entre UI y pruebas; el backend mantiene su propia validación autoritativa.
 
 export const EDAD_MINIMA_REGISTRO = 11;
 export const EDAD_MAXIMA_REGISTRO = 100;
 export const LONGITUD_TELEFONO = 10;
 
 const RE_FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+const RE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function normalizarCorreo(valor) {
+  return String(valor ?? '').trim().toLowerCase();
+}
+
+export function validarCorreo(valor, { dominiosPermitidos } = {}) {
+  const correo = normalizarCorreo(valor);
+  if (!correo) return 'Ingresa tu correo institucional.';
+  if (!RE_CORREO.test(correo)) return 'Ingresa un correo electrónico válido.';
+  if (Array.isArray(dominiosPermitidos) && dominiosPermitidos.length > 0) {
+    const permitido = dominiosPermitidos.some((dominio) => correo.endsWith(`@${dominio}`));
+    if (!permitido) return `Usa un correo ${dominiosPermitidos.map((d) => `@${d}`).join(' o ')}.`;
+  }
+  return '';
+}
 
 export function esFechaCalendarioValida(valor) {
   if (typeof valor !== 'string' || !RE_FECHA_ISO.test(valor)) return false;
@@ -35,7 +51,7 @@ export function calcularEdadPorAnio(fechaNacimiento, fechaReferencia = new Date(
 export function validarFechaNacimientoNuevoUsuario(valor, fechaReferencia = new Date()) {
   const fecha = typeof valor === 'string' ? valor.trim() : '';
   if (!fecha) return 'Selecciona tu fecha de nacimiento.';
-  if (!esFechaCalendarioValida(fecha)) return 'Ingresa una fecha de nacimiento v?lida.';
+  if (!esFechaCalendarioValida(fecha)) return 'Ingresa una fecha de nacimiento válida.';
 
   const hoy = fechaReferencia instanceof Date ? fechaReferencia : new Date(fechaReferencia);
   const hoyIso = Number.isNaN(hoy.getTime())
@@ -44,9 +60,9 @@ export function validarFechaNacimientoNuevoUsuario(valor, fechaReferencia = new 
   if (fecha > hoyIso) return 'La fecha de nacimiento no puede ser futura.';
 
   const edadAnio = calcularEdadPorAnio(fecha, hoy);
-  if (edadAnio == null) return 'Ingresa una fecha de nacimiento v?lida.';
+  if (edadAnio == null) return 'Ingresa una fecha de nacimiento válida.';
   if (edadAnio < EDAD_MINIMA_REGISTRO || edadAnio > EDAD_MAXIMA_REGISTRO) {
-    return `La fecha de nacimiento debe corresponder a una edad entre ${EDAD_MINIMA_REGISTRO} y ${EDAD_MAXIMA_REGISTRO} a?os.`;
+    return `La fecha de nacimiento debe corresponder a una edad entre ${EDAD_MINIMA_REGISTRO} y ${EDAD_MAXIMA_REGISTRO} años.`;
   }
   return '';
 }
@@ -56,7 +72,7 @@ export function obtenerRangoFechaNacimiento(fechaReferencia = new Date()) {
     ? fechaReferencia
     : new Date();
   const anio = hoy.getFullYear();
-  // Regla por a?o calendario: se acepta quien cumple la edad durante el a?o actual.
+  // Regla por año calendario: se acepta quien cumple la edad durante el año actual.
   const max = `${anio - EDAD_MINIMA_REGISTRO}-12-31`;
   const min = `${anio - EDAD_MAXIMA_REGISTRO}-01-01`;
   const hoyIso = `${anio}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
@@ -79,10 +95,10 @@ export function validarTelefono(valor, { requerido = false } = {}) {
   const digitos = normalizarTelefono(crudo);
   if (!digitos) {
     if (!requerido) return '';
-    return crudo ? `El tel?fono debe tener ${LONGITUD_TELEFONO} d?gitos.` : 'Ingresa tu n?mero de tel?fono.';
+    return crudo ? `El teléfono debe tener ${LONGITUD_TELEFONO} dígitos.` : 'Ingresa tu número de teléfono.';
   }
   if (digitos.length !== LONGITUD_TELEFONO) {
-    return `El tel?fono debe tener ${LONGITUD_TELEFONO} d?gitos.`;
+    return `El teléfono debe tener ${LONGITUD_TELEFONO} dígitos.`;
   }
   return '';
 }
