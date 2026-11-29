@@ -101,7 +101,7 @@ function CheckboxesLegales({ esOscuro, terminos, privacidad, onTerminos, onPriva
       </label>
       <label className={`flex items-start gap-2 text-xs leading-relaxed ${esOscuro ? 'text-slate-300' : 'text-slate-600'}`}>
         <input type="checkbox" checked={privacidad} onChange={(evento) => onPrivacidad(evento.target.checked)} className="mt-0.5 accent-amber-400" />
-        <span>He leído y acepto la <Link to="/privacidad" target="_blank" rel="noopener noreferrer" className="font-bold text-amber-500 underline">Política de privacidad</Link>.</span>
+        <span>He leído y acepto el <Link to="/privacidad" target="_blank" rel="noopener noreferrer" className="font-bold text-amber-500 underline">Aviso de privacidad</Link>.</span>
       </label>
     </div>
   );
