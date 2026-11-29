@@ -422,12 +422,26 @@ router.patch('/me/perfil-academico', authenticate, async (req, res) => {
       if (fecha_nacimiento === null) {
         campos.push('fecha_nacimiento = NULL', 'fecha_nacimiento_publica = FALSE');
       } else {
-        // Validación básica de formato YYYY-MM-DD
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fecha_nacimiento))) {
+        const fecha = String(fecha_nacimiento).trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
           return res.status(400).json({ error: 'Fecha de nacimiento inválida' });
         }
+        const [anio, mes, dia] = fecha.split('-').map(Number);
+        const fechaUtc = new Date(Date.UTC(anio, mes - 1, dia));
+        const esReal = fechaUtc.getUTCFullYear() === anio && fechaUtc.getUTCMonth() === mes - 1 && fechaUtc.getUTCDate() === dia;
+        if (!esReal) {
+          return res.status(400).json({ error: 'Fecha de nacimiento inválida' });
+        }
+        const hoyIso = new Date().toISOString().slice(0, 10);
+        if (fecha > hoyIso) {
+          return res.status(400).json({ error: 'La fecha de nacimiento no puede ser futura.' });
+        }
+        const edadAnio = new Date().getFullYear() - anio;
+        if (edadAnio < 11 || edadAnio > 100) {
+          return res.status(400).json({ error: 'La fecha de nacimiento debe corresponder a una edad entre 11 y 100 años.' });
+        }
         campos.push(`fecha_nacimiento = $${idx++}`);
-        valores.push(fecha_nacimiento);
+        valores.push(fecha);
       }
     }
 
