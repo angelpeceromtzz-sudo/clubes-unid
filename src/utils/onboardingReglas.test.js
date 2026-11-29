@@ -11,7 +11,11 @@ import {
   respuestasIniciales,
   TIPOS_CORREO,
 } from './onboardingReglas.js';
-import { validarFechaNacimientoNuevoUsuario } from './validacionRegistro.js';
+import {
+  normalizarTelefono,
+  validarFechaNacimientoNuevoUsuario,
+  validarTelefono,
+} from './validacionRegistro.js';
 
 const actividades = [
   { id: 10, id_categoria: 1, nombre: 'Fútbol' },
@@ -89,60 +93,110 @@ test('construirPayload omite la propuesta vacía y limpia la no vacía', () => {
   assert.deepEqual(construirPayload(conTexto, 'onboarding').propuestas, ['Club de ajedrez']);
 });
 
-test('construirPayload usa null cuando no se responde el género', () => {
+test('construirPayload normaliza teléfono y usa null cuando no se responde el género', () => {
+  const payload = construirPayload({ ...respuestasIniciales(), telefono: '(981) 123-4567' }, 'onboarding');
+  assert.equal(payload.telefono_contacto, '9811234567');
   assert.equal(construirPayload(respuestasIniciales(), 'onboarding').genero, null);
 });
 
-describe('validaci?n de fecha de nacimiento para nuevo usuario', () => {
+describe('validación de fecha de nacimiento para nuevo usuario', () => {
   const ref = new Date('2026-11-29T12:00:00Z');
 
-  test('acepta 11 y 100 a?os por a?o calendario, incluso si a?n no cumple a?os', () => {
+  test('acepta 11 y 100 años por año calendario, incluso si aún no cumple años', () => {
     assert.equal(validarFechaNacimientoNuevoUsuario('2015-12-31', ref), '');
     assert.equal(validarFechaNacimientoNuevoUsuario('1926-01-01', ref), '');
   });
 
-  test('rechaza edades fuera de rango por a?o calendario', () => {
+  test('rechaza edades fuera de rango por año calendario', () => {
     assert.match(validarFechaNacimientoNuevoUsuario('2016-01-01', ref), /entre 11 y 100/);
     assert.match(validarFechaNacimientoNuevoUsuario('1925-12-31', ref), /entre 11 y 100/);
   });
 
-  test('rechaza fechas inv?lidas o futuras', () => {
+  test('rechaza fechas inválidas o futuras', () => {
     assert.match(validarFechaNacimientoNuevoUsuario('', ref), /Selecciona/);
-    assert.match(validarFechaNacimientoNuevoUsuario('2025-02-30', ref), /v?lida/);
+    assert.match(validarFechaNacimientoNuevoUsuario('2025-02-30', ref), /válida/);
     assert.match(validarFechaNacimientoNuevoUsuario('2026-11-30', ref), /futura/);
+  });
+});
+
+describe('validación de teléfono', () => {
+  test('normaliza espacios, guiones y paréntesis a 10 dígitos', () => {
+    assert.equal(normalizarTelefono('(981) 123-4567'), '9811234567');
+    assert.equal(normalizarTelefono('981 123 4567'), '9811234567');
+    assert.equal(normalizarTelefono('981-123-4567'), '9811234567');
+  });
+
+  test('acepta vacío opcional y rechaza inválidos', () => {
+    assert.equal(validarTelefono('', { requerido: false }), '');
+    assert.equal(validarTelefono(null, { requerido: false }), '');
+    assert.match(validarTelefono('', { requerido: true }), /Ingresa/);
+    assert.match(validarTelefono('12345', { requerido: true }), /10 dígitos/);
+    assert.match(validarTelefono('abcdefghij', { requerido: true }), /10 dígitos/);
+    assert.equal(validarTelefono('(981) 123-4567', { requerido: true }), '');
   });
 });
 
 describe('pasoEsValido', () => {
   const base = () => respuestasIniciales();
+
   test('paso 1 exige al menos una categoría', () => {
-    assert.equal(pasoEsValido(1, respuestasIniciales()), false);
-    assert.equal(pasoEsValido(1, { ...respuestasIniciales(), categorias: [1] }), true);
+    assert.equal(pasoEsValido(1, base()), false);
+    assert.equal(pasoEsValido(1, { ...base(), categorias: [1] }), true);
   });
 
   test('paso 2 acepta actividad o propuesta válida, rechaza vacío', () => {
-    const vacio = respuestasIniciales();
-    assert.equal(pasoEsValido(2, vacio), false);
-    assert.equal(pasoEsValido(2, { ...vacio, actividades: [10] }), true);
-    assert.equal(pasoEsValido(2, { ...vacio, propuesta: 'Club de robótica' }), true);
-    assert.equal(pasoEsValido(2, { ...vacio, propuesta: 'ab' }), false);
+    assert.equal(pasoEsValido(2, base()), false);
+    assert.equal(pasoEsValido(2, { ...base(), actividades: [10] }), true);
+    assert.equal(pasoEsValido(2, { ...base(), propuesta: 'Club de robótica' }), true);
+    assert.equal(pasoEsValido(2, { ...base(), propuesta: 'ab' }), false);
   });
 
   test('paso 3 exige al menos una motivación', () => {
-    assert.equal(pasoEsValido(3, respuestasIniciales()), false);
-    assert.equal(pasoEsValido(3, { ...respuestasIniciales(), motivaciones: [1] }), true);
+    assert.equal(pasoEsValido(3, base()), false);
+    assert.equal(pasoEsValido(3, { ...base(), motivaciones: [1] }), true);
   });
 
   test('paso 4 exige una selección explícita, incluido prefiero no responder', () => {
-    assert.equal(pasoEsValido(4, respuestasIniciales()), false);
-    assert.equal(pasoEsValido(4, { ...respuestasIniciales(), genero: 'prefiero_no_responder' }), true);
-    assert.equal(pasoEsValido(4, { ...respuestasIniciales(), genero: 'mujer' }), true);
+    assert.equal(pasoEsValido(4, base()), false);
+    assert.equal(pasoEsValido(4, { ...base(), genero: 'prefiero_no_responder' }), true);
+    assert.equal(pasoEsValido(4, { ...base(), genero: 'mujer' }), true);
   });
 
-  test('paso 5 exige una decisión explícita sobre los correos', () => {
-    const inicial = respuestasIniciales();
-    assert.equal(pasoEsValido(5, inicial), false);
-    assert.equal(pasoEsValido(5, { ...inicial, correo: { ...inicial.correo, decision: 'aceptar' } }), true);
-    assert.equal(pasoEsValido(5, { ...inicial, correo: { ...inicial.correo, decision: 'rechazar' } }), true);
+  test('paso 5 exige licenciatura', () => {
+    assert.equal(pasoEsValido(5, base()), false);
+    assert.equal(pasoEsValido(5, { ...base(), licenciatura: 3 }), true);
+  });
+
+  test('paso 6 exige fecha de nacimiento válida en rango 11-100 por año', () => {
+    const anio = new Date().getFullYear();
+    assert.equal(pasoEsValido(6, base()), false);
+    assert.equal(pasoEsValido(6, { ...base(), fechaNacimiento: `${anio - 11}-01-01` }), true);
+    assert.equal(pasoEsValido(6, { ...base(), fechaNacimiento: `${anio - 10}-01-01` }), false);
+    assert.equal(pasoEsValido(6, { ...base(), fechaNacimiento: `${anio - 101}-01-01` }), false);
+  });
+
+  test('paso 7 exige disposición', () => {
+    assert.equal(pasoEsValido(7, base()), false);
+    assert.equal(pasoEsValido(7, { ...base(), disposicion: 'no' }), true);
+  });
+
+  test('paso 8 exige teléfono de 10 dígitos, aceptando formato normalizable', () => {
+    assert.equal(pasoEsValido(8, base()), false);
+    assert.equal(pasoEsValido(8, { ...base(), telefono: '9811234567' }), true);
+    assert.equal(pasoEsValido(8, { ...base(), telefono: '(981) 123-4567' }), true);
+    assert.equal(pasoEsValido(8, { ...base(), telefono: '12345' }), false);
+  });
+
+  test('paso 9 exige actividades de responsable solo si aplica', () => {
+    assert.equal(pasoEsValido(9, { ...base(), disposicion: 'no' }), true);
+    assert.equal(pasoEsValido(9, { ...base(), disposicion: 'responsable' }), false);
+    assert.equal(pasoEsValido(9, { ...base(), disposicion: 'responsable', actividadesResponsable: [10] }), true);
+  });
+
+  test('paso 10 exige decisión explícita sobre correos', () => {
+    assert.equal(pasoEsValido(10, base()), false);
+    assert.equal(pasoEsValido(10, { ...base(), correo: { ...correoInicial(), decision: 'rechazar' } }), true);
+    assert.equal(pasoEsValido(10, { ...base(), correo: { ...correoInicial(), decision: 'aceptar' } }), false);
+    assert.equal(pasoEsValido(10, { ...base(), correo: { ...correoInicial(), decision: 'aceptar', tipos: { ...correoInicial().tipos, eventos: true } } }), true);
   });
 });
