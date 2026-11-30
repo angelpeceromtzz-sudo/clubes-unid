@@ -62,11 +62,11 @@ export default function PaginaSelectorCampus() {
               alt="Campus Campeche"
               className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0b111e] via-[#0b111e]/45 to-transparent" />
+            {oscuro && <div className="absolute inset-0 bg-gradient-to-t from-[#0b111e] via-[#0b111e]/45 to-transparent" />}
             <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
               <h2 className="text-2xl sm:text-4xl font-black">Campus Campeche</h2>
               <div className="mt-2 flex items-center justify-between gap-3">
-                <p className="text-[11px] sm:text-base text-slate-200 max-w-md">
+                <p className={`text-[11px] sm:text-base max-w-md ${oscuro ? 'text-slate-200' : 'text-slate-800'}`}>
                   Clubes, noticias, calendario y portal estudiantil.
                 </p>
                 <span className="text-sm font-black text-amber-400">
