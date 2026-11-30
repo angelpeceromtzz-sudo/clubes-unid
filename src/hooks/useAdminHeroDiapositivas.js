@@ -28,7 +28,7 @@ export function useAdminHeroDiapositivas(setFeedback, setErrorFeedback) {
   const posicionesDisponibles = useMemo(() => {
     const ocupadas = new Set(
       diapositivas
-        .filter((d) => !editando || d.id_diapositiva !== editando.id_diapositiva)
+        .filter((d) => d.activa && (!editando || d.id_diapositiva !== editando.id_diapositiva))
         .map((d) => d.orden)
     );
     const disponibles = [];
@@ -47,8 +47,23 @@ export function useAdminHeroDiapositivas(setFeedback, setErrorFeedback) {
     }
   }, []);
 
+  const reordenar = useCallback(async (nuevaLista) => {
+    const anterior = diapositivas;
+    const reordenadas = nuevaLista.map((d, i) => ({ ...d, orden: i + 1 }));
+    setDiapositivas(reordenadas);
+    try {
+      await Promise.all(reordenadas.map((d) => (
+        api.updateDiapositivaHero(d.id_diapositiva, { orden: d.orden })
+      )));
+      await refetch();
+    } catch (err) {
+      setDiapositivas(anterior);
+      setErrorFeedback(err?.message || 'No se pudo guardar el orden');
+    }
+  }, [diapositivas, refetch, setErrorFeedback]);
+
   const abrirModalCrear = useCallback(() => {
-    const ocupadas = new Set(diapositivas.map((d) => d.orden));
+    const ocupadas = new Set(diapositivas.filter((d) => d.activa).map((d) => d.orden));
     let siguienteOrden = 1;
     for (let i = 1; i <= MAX_BANNERS; i++) {
       if (!ocupadas.has(i)) { siguienteOrden = i; break; }
@@ -78,13 +93,33 @@ export function useAdminHeroDiapositivas(setFeedback, setErrorFeedback) {
   }, []);
 
   const toggleActiva = useCallback(async (diapositiva) => {
-    try {
-      await api.updateDiapositivaHero(diapositiva.id_diapositiva, { activa: !diapositiva.activa });
-      await refetch();
-    } catch (err) {
-      setErrorFeedback(err.message);
+    const nuevaActiva = !diapositiva.activa;
+    if (nuevaActiva) {
+      const activas = diapositivas.filter((d) => d.activa && d.id_diapositiva !== diapositiva.id_diapositiva);
+      if (activas.length >= MAX_BANNERS) {
+        setErrorFeedback(`Límite de ${MAX_BANNERS} banners activos alcanzado. Desactiva uno para activar otro.`);
+        return;
+      }
+      const ocupadas = new Set(activas.map((d) => d.orden));
+      let siguienteOrden = 1;
+      for (let i = 1; i <= MAX_BANNERS; i++) {
+        if (!ocupadas.has(i)) { siguienteOrden = i; break; }
+      }
+      try {
+        await api.updateDiapositivaHero(diapositiva.id_diapositiva, { activa: true, orden: siguienteOrden });
+        await refetch();
+      } catch (err) {
+        setErrorFeedback(err.message);
+      }
+    } else {
+      try {
+        await api.updateDiapositivaHero(diapositiva.id_diapositiva, { activa: false, orden: 0 });
+        await refetch();
+      } catch (err) {
+        setErrorFeedback(err.message);
+      }
     }
-  }, [refetch, setErrorFeedback]);
+  }, [diapositivas, refetch, setErrorFeedback]);
 
   const eliminar = useCallback((diapositiva) => {
     solicitarConfirmacion(diapositiva);
@@ -207,5 +242,6 @@ export function useAdminHeroDiapositivas(setFeedback, setErrorFeedback) {
     cancelarPendiente,
     posicionesDisponibles,
     maxBanners: MAX_BANNERS,
+    reordenar,
   };
 }

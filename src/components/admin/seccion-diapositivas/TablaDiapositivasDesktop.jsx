@@ -1,27 +1,80 @@
+import { useRef, useState } from 'react';
 import { Badge } from '../../ui/Badge';
 import { Icono } from '../../ui/Icono';
 import { obtenerUrlImagen } from '../../../utils/imagen';
 
-export function TablaDiapositivasDesktop({ diapositivas, modoOscuro, tableBg, thCls, tdCls, tdTitle, onToggle, onEditar, onEliminar }) {
+export function TablaDiapositivasDesktop({ diapositivas, modoOscuro, tableBg, thCls, tdCls, tdTitle, onToggle, onEditar, onEliminar, onReordenar, arrastrable = false }) {
+  const [dragIndex, setDragIndex] = useState(null);
+  const reordenoRef = useRef(false);
+
+  function onDragStart(e, index) {
+    if (!arrastrable) return;
+    setDragIndex(index);
+    reordenoRef.current = false;
+    const tr = e.currentTarget.closest('tr');
+    if (tr && e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setDragImage(tr, 24, 24); } catch { /* sin imagen */ }
+    }
+  }
+
+  function onDragOver(e, index) {
+    if (!arrastrable) return;
+    e.preventDefault();
+    if (dragIndex === null || dragIndex === index) return;
+    const reordenadas = [...diapositivas];
+    const [movida] = reordenadas.splice(dragIndex, 1);
+    reordenadas.splice(index, 0, movida);
+    onReordenar?.(reordenadas);
+    setDragIndex(index);
+    reordenoRef.current = true;
+  }
+
+  async function onDragEnd() {
+    if (!arrastrable) return;
+    setDragIndex(null);
+    if (!reordenoRef.current) return;
+    reordenoRef.current = false;
+    // onReordenar ya actualizó el estado; nada más que hacer.
+  }
+
   return (
     <div className={`${tableBg} rounded-2xl overflow-hidden hidden md:block`}>
       <div className="overflow-x-auto">
         <table className="min-w-max w-full text-sm">
           <thead>
             <tr className={`border-b text-left ${modoOscuro ? 'border-slate-700/50' : 'border-slate-200'}`}>
-              <th className={`px-5 py-4  text-[10px] uppercase tracking-wider font-bold ${thCls}`}>ID</th>
-              <th className={`px-5 py-4  text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Imagen</th>
-              <th className={`px-5 py-4  text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Título</th>
-              <th className={`px-5 py-4  text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Orden</th>
-              <th className={`px-5 py-4  text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Estado</th>
-              <th className={`px-5 py-4  text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Acciones</th>
+              {arrastrable && <th className={`px-3 py-4 text-[10px] uppercase tracking-wider font-bold ${thCls}`}></th>}
+              <th className={`px-5 py-4 text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Orden</th>
+              <th className={`px-5 py-4 text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Imagen</th>
+              <th className={`px-5 py-4 text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Título</th>
+              <th className={`px-5 py-4 text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Estado</th>
+              <th className={`px-5 py-4 text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Acciones</th>
             </tr>
           </thead>
           <tbody>
-            {diapositivas.map((d) => (
-              <tr key={d.id_diapositiva} className={`border-b transition-colors ${modoOscuro ? 'border-slate-800/50 hover:bg-slate-800/30' : 'border-slate-100 hover:bg-slate-50'}`}>
-                <td className={`px-5 py-4  font-mono text-xs ${tdCls}`}>{d.id_diapositiva}</td>
-                <td className="px-5 py-4 ">
+            {diapositivas.map((d, index) => (
+              <tr
+                key={d.id_diapositiva}
+                draggable={arrastrable}
+                onDragOver={(e) => onDragOver(e, index)}
+                onDragEnd={onDragEnd}
+                className={`border-b transition-colors ${dragIndex === index ? 'opacity-50' : ''} ${modoOscuro ? 'border-slate-800/50 hover:bg-slate-800/30' : 'border-slate-100 hover:bg-slate-50'}`}
+              >
+                {arrastrable && (
+                  <td className="px-3 py-4 cursor-move">
+                    <span
+                      draggable
+                      onDragStart={(e) => onDragStart(e, index)}
+                      className="inline-flex cursor-grab active:cursor-grabbing text-slate-400"
+                      title="Arrastrar para reordenar"
+                    >
+                      ⋮⋮
+                    </span>
+                  </td>
+                )}
+                <td className={`px-5 py-4 ${tdCls}`}>{d.orden}</td>
+                <td className="px-5 py-4">
                   <div className="w-16 h-10 rounded-lg overflow-hidden bg-slate-800/30">
                     <img draggable={false} src={obtenerUrlImagen(d.url_imagen)} alt={d.titulo} className="w-full h-full object-cover" />
                   </div>
@@ -30,11 +83,10 @@ export function TablaDiapositivasDesktop({ diapositivas, modoOscuro, tableBg, th
                   )}
                 </td>
                 <td className={`px-5 py-4 font-medium ${tdTitle} max-w-md break-words`}>{d.titulo}</td>
-                <td className={`px-5 py-4  ${tdCls}`}>{d.orden}</td>
-                <td className="px-5 py-4 ">
+                <td className="px-5 py-4">
                   <Badge texto={d.activa ? 'Activa' : 'Inactiva'} color={d.activa ? 'emerald' : 'slate'} size="md" />
                 </td>
-                <td className="px-5 py-4 ">
+                <td className="px-5 py-4">
                   <div className="flex items-center gap-2">
                     <button onClick={() => onToggle(d)}
                       className={`text-xs font-bold px-2 py-1.5 rounded-lg border cursor-pointer active:scale-95 transition-colors ${

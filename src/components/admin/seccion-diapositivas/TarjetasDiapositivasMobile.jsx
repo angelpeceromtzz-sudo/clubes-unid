@@ -1,13 +1,63 @@
+import { useRef, useState } from 'react';
 import { Badge } from '../../ui/Badge';
 import { Icono } from '../../ui/Icono';
 import { obtenerUrlImagen } from '../../../utils/imagen';
 
-export function TarjetasDiapositivasMobile({ diapositivas, modoOscuro, tdTitle, tdCls, onToggle, onEditar, onEliminar }) {
+export function TarjetasDiapositivasMobile({ diapositivas, modoOscuro, tdTitle, tdCls, onToggle, onEditar, onEliminar, onReordenar, arrastrable = false }) {
+  const [dragIndex, setDragIndex] = useState(null);
+  const reordenoRef = useRef(false);
+
+  function onDragStart(e, index) {
+    if (!arrastrable) return;
+    setDragIndex(index);
+    reordenoRef.current = false;
+    const card = e.currentTarget.closest('[data-banner-card]');
+    if (card && e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setDragImage(card, 24, 24); } catch { /* sin imagen */ }
+    }
+  }
+
+  function onDragOver(e, index) {
+    if (!arrastrable) return;
+    e.preventDefault();
+    if (dragIndex === null || dragIndex === index) return;
+    const reordenadas = [...diapositivas];
+    const [movida] = reordenadas.splice(dragIndex, 1);
+    reordenadas.splice(index, 0, movida);
+    onReordenar?.(reordenadas);
+    setDragIndex(index);
+    reordenoRef.current = true;
+  }
+
+  async function onDragEnd() {
+    if (!arrastrable) return;
+    setDragIndex(null);
+    reordenoRef.current = false;
+  }
+
   return (
     <div className="space-y-2 md:hidden">
-      {diapositivas.map((d) => (
-        <div key={d.id_diapositiva} className={`rounded-xl border p-3 ${modoOscuro ? 'bg-[#0e162c] border-slate-700/50' : 'bg-white border-slate-200'}`}>
+      {diapositivas.map((d, index) => (
+        <div
+          key={d.id_diapositiva}
+          data-banner-card
+          draggable={arrastrable}
+          onDragOver={(e) => onDragOver(e, index)}
+          onDragEnd={onDragEnd}
+          className={`rounded-xl border p-3 ${dragIndex === index ? 'opacity-50' : ''} ${modoOscuro ? 'bg-[#0e162c] border-slate-700/50' : 'bg-white border-slate-200'}`}
+        >
           <div className="flex items-center gap-3 mb-2">
+            {arrastrable && (
+              <span
+                draggable
+                onDragStart={(e) => onDragStart(e, index)}
+                className="cursor-grab active:cursor-grabbing text-slate-400 select-none"
+                title="Arrastrar para reordenar"
+              >
+                ⋮⋮
+              </span>
+            )}
             <div className="w-14 h-10 rounded-lg overflow-hidden bg-slate-800/30 shrink-0">
               <img draggable={false} src={obtenerUrlImagen(d.url_imagen)} alt={d.titulo} className="w-full h-full object-cover" />
             </div>
