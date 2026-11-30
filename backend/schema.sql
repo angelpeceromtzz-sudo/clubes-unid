@@ -179,6 +179,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     deleted_at TIMESTAMPTZ,
     last_login TIMESTAMPTZ,
     id_licenciatura INT REFERENCES cat_licenciaturas(id_licenciatura) ON DELETE SET NULL,
+    cuatrimestre INT CONSTRAINT chk_usuario_cuatrimestre CHECK (cuatrimestre IS NULL OR cuatrimestre BETWEEN 1 AND 9),
     fecha_nacimiento DATE,
     biografia VARCHAR(500),
     fecha_nacimiento_publica BOOLEAN NOT NULL DEFAULT FALSE,

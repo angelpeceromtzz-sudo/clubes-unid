@@ -214,12 +214,17 @@ export function validarPreferencias(body, indice) {
 
   let idLicenciatura = null;
   let fechaNacimiento = null;
+  let cuatrimestre = null;
   if (esOnboarding) {
     if (!esEnteroPositivo(body.id_licenciatura)) {
       throw new ErrorValidacion('Selecciona una licenciatura válida');
     }
     idLicenciatura = body.id_licenciatura;
     fechaNacimiento = validarFechaNacimientoOnboarding(body.fecha_nacimiento);
+    if (!Number.isSafeInteger(body.cuatrimestre) || body.cuatrimestre < 1 || body.cuatrimestre > 9) {
+      throw new ErrorValidacion('Selecciona un cuatrimestre entre 1 y 9');
+    }
+    cuatrimestre = body.cuatrimestre;
   }
 
   const correo = validarCorreo(body.correo);
@@ -245,6 +250,7 @@ export function validarPreferencias(body, indice) {
     disposicion_responsable: disposicion,
     telefono_contacto: telefono || null,
     id_licenciatura: idLicenciatura,
+    cuatrimestre,
     fecha_nacimiento: fechaNacimiento,
     correo,
     propuestas,
@@ -289,7 +295,7 @@ export const CORREO_POR_DEFECTO = Object.freeze({
   tipos: Object.freeze(Object.fromEntries(TIPOS_CORREO_OPCIONAL.map((tipo) => [tipo, false]))),
 });
 
-export function serializarPreferencias({ fila, categorias, actividades, motivaciones, propuestas }) {
+export function serializarPreferencias({ fila, categorias, actividades, motivaciones, propuestas, cuatrimestre = null }) {
   const correo = fila
     ? {
         activo: fila.correo_activo,
@@ -307,6 +313,7 @@ export function serializarPreferencias({ fila, categorias, actividades, motivaci
   return {
     estado_onboarding: fila?.estado_onboarding ?? 'pendiente',
     genero: fila?.genero ?? null,
+    cuatrimestre,
     telefono_contacto: fila?.telefono_contacto ?? null,
     disposicion_responsable: fila?.disposicion_responsable ?? null,
     categorias,

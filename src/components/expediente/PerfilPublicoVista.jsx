@@ -124,6 +124,12 @@ export function PerfilPublicoVista({ idUsuario, alEditar }) {
           {perfil.institutional_id && (
             <p>Matrícula: <span className={`font-semibold ${tema.title}`}>{perfil.institutional_id}</span></p>
           )}
+          {Number(perfil.id_rol) === 1 && perfil.cuatrimestre && (
+            <p>Cuatrimestre: <span className={`font-semibold ${tema.title}`}>{perfil.cuatrimestre}°</span></p>
+          )}
+          {perfil.licenciatura && (
+            <p>Licenciatura: <span className={`font-semibold ${tema.title}`}>{perfil.licenciatura}</span></p>
+          )}
           {perfil.correo_institucional && (
             <p className="inline-flex items-center gap-2 break-all">
               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.6} aria-hidden="true">

@@ -18,7 +18,7 @@ export function FormularioInscripcion({ club, onClose }) {
     id_club: club.id_club || club.id,
     nombre_completo: usuario?.nombre_completo || '',
     matricula: usuario?.institutional_id || '',
-    id_licenciatura: usuario?.id_licenciatura ? String(usuario.id_licenciatura) : '',    cuatrimestre: '',
+    id_licenciatura: usuario?.id_licenciatura ? String(usuario.id_licenciatura) : '',    cuatrimestre: usuario?.cuatrimestre ? String(usuario.cuatrimestre) : '',
 
     telefono_contacto: '',
     motivo_ingreso: '',

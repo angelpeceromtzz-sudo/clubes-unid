@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useLicenciaturas } from '../../hooks/useLicenciaturas';
+import { SelectorCuatrimestre } from './SelectorCuatrimestre';
 
 const GRUPOS_MODALIDAD = [
   ['escolarizada', 'Escolarizadas'],
@@ -13,7 +14,7 @@ function normalizarTexto(texto) {
   return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
 }
 
-export function PasoLicenciatura({ valor, onCambiar }) {
+export function PasoLicenciatura({ valor, onCambiar, cuatrimestre, onCambiarCuatrimestre }) {
   const { modoOscuro } = useTheme();
   const { licenciaturas, loading, error } = useLicenciaturas();
   const [abierto, setAbierto] = useState(false);
@@ -170,6 +171,8 @@ export function PasoLicenciatura({ valor, onCambiar }) {
           )}
         </div>
       )}
+
+      <SelectorCuatrimestre valor={cuatrimestre ?? 0} onCambiar={onCambiarCuatrimestre} />
     </div>
   );
 }

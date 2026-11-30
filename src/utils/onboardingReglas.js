@@ -38,6 +38,7 @@ export function respuestasIniciales() {
     correo: correoInicial(),
     propuesta: '',
     licenciatura: null,
+    cuatrimestre: 0,
     fechaNacimiento: null,
     disposicion: null,
     telefono: null,
@@ -80,7 +81,10 @@ export function pasoEsValido(paso, respuestas) {
   }
   if (paso === 3) return Array.isArray(respuestas.motivaciones) && respuestas.motivaciones.length > 0;
   if (paso === 4) return respuestas.genero !== null && respuestas.genero !== undefined;
-  if (paso === 5) return respuestas.licenciatura !== null && respuestas.licenciatura !== undefined;
+  if (paso === 5) {
+    return respuestas.licenciatura !== null && respuestas.licenciatura !== undefined
+      && Number.isInteger(respuestas.cuatrimestre) && respuestas.cuatrimestre >= 1 && respuestas.cuatrimestre <= 9;
+  }
   if (paso === 6) return !validarFechaNacimientoNuevoUsuario(respuestas.fechaNacimiento);
   if (paso === 7) return respuestas.disposicion !== null && respuestas.disposicion !== undefined;
   if (paso === 8) return !validarTelefono(respuestas.telefono, { requerido: true });
@@ -140,6 +144,7 @@ export function construirPayload(respuestas, origen) {
     telefono_contacto: normalizarTelefono(respuestas.telefono) || null,
     ...(origen === 'onboarding' ? {
       id_licenciatura: respuestas.licenciatura ?? null,
+      cuatrimestre: respuestas.cuatrimestre ?? 0,
       fecha_nacimiento: respuestas.fechaNacimiento ?? null,
     } : {}),
     actividades_responsable: respuestas.disposicion === 'responsable' ? [...respuestas.actividadesResponsable] : [],

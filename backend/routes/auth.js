@@ -360,7 +360,7 @@ router.get('/me', authenticate, async (req, res) => {
     const result = await pool.query(
       `SELECT u.id_usuario, u.nombre_completo, u.correo_institucional,
               u.institutional_id, u.id_rol, r.nombre_rol as rol,
-              u.id_licenciatura, u.fecha_nacimiento, u.biografia,
+              u.id_licenciatura, u.cuatrimestre, u.fecha_nacimiento, u.biografia,
               u.fecha_nacimiento_publica, u.telefono_celular, u.telefono_publico,
               u.facebook_url, u.x_url, u.instagram_url, u.sitio_web_url, u.intereses_publicos,
               (SELECT l.nombre FROM cat_licenciaturas l WHERE l.id_licenciatura = u.id_licenciatura) AS licenciatura,

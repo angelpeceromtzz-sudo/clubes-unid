@@ -193,7 +193,7 @@ export function FlujoOnboarding({ onCompletar }) {
       else if (paso === 2) setAviso('Selecciona al menos una actividad o propón una nueva.');
       else if (paso === 3) setAviso('Selecciona al menos una motivación para continuar.');
       else if (paso === 4) setAviso('Selecciona una opción para continuar.');
-      else if (paso === 5) setAviso('Selecciona tu licenciatura para continuar.');
+      else if (paso === 5) setAviso('Selecciona tu licenciatura y tu cuatrimestre para continuar.');
       else if (paso === 6) setAviso('Indica tu fecha de nacimiento para continuar.');
       else if (paso === 7) setAviso('Indica tu disposición para continuar.');
       else if (paso === 8) setAviso('Escribe un número de teléfono de 10 dígitos.');
@@ -314,6 +314,8 @@ export function FlujoOnboarding({ onCompletar }) {
       <PasoLicenciatura
         valor={respuestas.licenciatura}
         onCambiar={(valor) => setRespuestas((actual) => ({ ...actual, licenciatura: valor }))}
+        cuatrimestre={respuestas.cuatrimestre}
+        onCambiarCuatrimestre={(valor) => setRespuestas((actual) => ({ ...actual, cuatrimestre: valor }))}
       />
     );
   } else if (paso === 6) {
