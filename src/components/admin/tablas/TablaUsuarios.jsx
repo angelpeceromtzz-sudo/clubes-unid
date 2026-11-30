@@ -104,6 +104,7 @@ export function TablaUsuarios({
                           <option value={5} style={{ color: '#34d399' }}>Lider de Club</option>
                           <option value={7} style={{ color: '#c084fc' }}>Coordinación</option>
                           <option value={4} style={{ color: '#fbbf24' }}>Rectoría</option>
+                          {currentUser?.id_rol === 3 && <option value={3} style={{ color: '#f87171' }}>Admin</option>}
                         </select>
                       )}
                       <AccionesUsuario u={u} currentUser={currentUser} onAdminAction={onAdminAction} onDesactivarUsuario={onDesactivarUsuario} />
