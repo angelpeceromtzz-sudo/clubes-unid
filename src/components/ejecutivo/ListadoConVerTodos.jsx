@@ -25,7 +25,7 @@ export function ListadoConVerTodos({ items, limite = 10, renderItem, textoPlural
         <button
           type="button"
           onClick={() => setMostrarTodos(true)}
-          className="mt-3 text-sm font-medium text-blue-500 hover:text-blue-600"
+          className="mt-3 text-sm font-medium text-blue-500 hover:text-blue-600 cursor-pointer"
         >
           Ver todos ({quedan} más)
         </button>
@@ -34,7 +34,7 @@ export function ListadoConVerTodos({ items, limite = 10, renderItem, textoPlural
         <button
           type="button"
           onClick={() => setMostrarTodos(false)}
-          className="mt-3 text-sm font-medium text-blue-500 hover:text-blue-600"
+          className="mt-3 text-sm font-medium text-blue-500 hover:text-blue-600 cursor-pointer"
         >
           Ver menos
         </button>

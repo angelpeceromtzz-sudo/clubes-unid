@@ -10,7 +10,7 @@ export function TablaDesplegable({ titulo, subtitulo, children, abiertoInicial =
       <button
         type="button"
         onClick={() => setAbierto((prev) => !prev)}
-        className="flex items-center gap-2 text-sm font-medium text-blue-500 hover:text-blue-600"
+        className="flex items-center gap-2 text-sm font-medium text-blue-500 hover:text-blue-600 cursor-pointer"
         aria-expanded={abierto}
       >
         <span className={`transition-transform duration-200 ${abierto ? 'rotate-90' : ''}`}>▶</span>

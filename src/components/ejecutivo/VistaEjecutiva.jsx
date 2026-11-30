@@ -110,7 +110,7 @@ export function VistaEjecutiva({ d }) {
       <Tabs value={tab} onValueChange={(valor) => { setTab(valor); setAviso(null); }} className="w-full">
         <TabsList aria-label="Secciones de estadísticas" className={`flex h-auto! w-full! justify-start! gap-1 overflow-x-auto rounded-xl! border p-1.5! ${modoOscuro ? 'bg-slate-900/60 border-slate-700/50' : 'bg-slate-100 border-slate-200'}`}>
           {Object.keys(TITULOS_REPORTE).map((clave) => <TabsTrigger key={clave} value={clave} disabled={Boolean(exportando)}
-            className={`min-h-10 shrink-0 px-4! py-2! text-xs! font-semibold! transition-colors ${modoOscuro ? 'text-slate-400! hover:text-white! data-active:bg-slate-700! data-active:text-white!' : 'text-slate-600! hover:text-slate-900! data-active:bg-white! data-active:text-slate-900!'}`}>
+            className={`min-h-10 shrink-0 cursor-pointer px-4! py-2! text-xs! font-semibold! transition-colors data-active:border! data-active:border-amber-400! ${modoOscuro ? 'text-slate-400! hover:text-white! data-active:bg-slate-700! data-active:text-white!' : 'text-slate-600! hover:text-slate-900! data-active:bg-white! data-active:text-slate-900! data-active:border-amber-500!'}`}>
             {clave === 'resumen' ? 'Resumen' : TITULOS_REPORTE[clave]}
           </TabsTrigger>)}
         </TabsList>

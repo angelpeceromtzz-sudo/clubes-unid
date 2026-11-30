@@ -57,7 +57,7 @@ export function ContenedorFiltros({ titulo, children, etiquetas, listas, onResta
         <button
           type="button"
           onClick={onRestablecer}
-          className="text-sm font-medium text-blue-500 hover:text-blue-600 self-end sm:mb-2.5"
+          className="text-sm font-medium text-blue-500 hover:text-blue-600 self-end sm:mb-2.5 cursor-pointer"
         >
           {textoRestablecer}
         </button>
