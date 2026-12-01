@@ -195,7 +195,7 @@ const RUTAS_CONOCIDAS = [
 ];
 
 function App() {
-  const { estaAutenticado, authReady, esAdmin, esCoordinacion, esResponsableClub, esRectoria, esResponsableMural, usuario, cerrarSesion, olvidarDispositivo, tieneInscripcionActiva } = useAutenticacion();
+  const { estaAutenticado, authReady, esAdmin, esCoordinacion, esResponsableClub, esRectoria, esResponsableMural, usuario, cerrarSesion, olvidarDispositivo, iniciarSesionConfiable, tieneInscripcionActiva } = useAutenticacion();
   const { itemsNav: panelItemsNav, onNavChange: panelOnNavChange } = usePanelNav();
   const { actualizacionesAbiertas } = useNoticias();
   const { tema, modoOscuro } = useTheme();
@@ -332,6 +332,18 @@ function App() {
     if (!actualizacionesAbiertas && location.pathname !== '/noticias' && location.pathname !== '/calendario' && !location.pathname.startsWith('/actividades')) redirigirPostLogin();
   }, [redirigirPostLogin, location.pathname, actualizacionesAbiertas]);
 
+  const handleLoginClick = useCallback(async () => {
+    // Tras un logout la cuenta confiable sigue en el navegador. Intenta
+    // recuperar la sesión antes de mostrar el formulario OTP; si no existe,
+    // expiró o fue revocada, el modal ofrece el acceso normal.
+    const resultado = await iniciarSesionConfiable();
+    if (resultado.ok) {
+      handleLoginSuccess();
+      return;
+    }
+    setShowLogin(true);
+  }, [handleLoginSuccess, iniciarSesionConfiable]);
+
   const aceptarLegalDesdeLogin = useCallback(async () => {
     await request('/legal/aceptar', { method: 'POST', body: JSON.stringify({ terminos: true, privacidad: true }) });
     setConsentimientoPendiente(false);
@@ -409,7 +421,7 @@ function App() {
         <Routes>
           <Route
             path="/encuesta/:slug"
-            element={<PaginaEncuesta key={location.pathname} onLoginClick={() => setShowLogin(true)} />}
+            element={<PaginaEncuesta key={location.pathname} onLoginClick={handleLoginClick} />}
           />
           <Route path="*" element={<PaginaNoEncontrada />} />
         </Routes>
@@ -517,7 +529,7 @@ return (
           setMenuAbierto={setMenuAbierto}
           onLogoClick={irACatalogo}
           user={usuario}
-          onLoginClick={() => setShowLogin(true)}
+          onLoginClick={handleLoginClick}
           onLogout={() => setConfirmarLogout(true)}
           onForgetDevice={() => setConfirmarOlvidarDispositivo(true)}
           onPanelClick={irAPanel}
@@ -535,7 +547,7 @@ return (
       )}
 
       {!onboardingAbiertoEfectivo && estaAutenticado && !tutorialPendiente && !tutorialEnCurso && !(location.pathname === '/calendario' && new URLSearchParams(location.search).get('vista') === 'mural') && <ModalNoticias />}
-      {!onboardingAbiertoEfectivo && estaAutenticado && <ModalActualizaciones onLoginClick={() => setShowLogin(true)} />}
+      {!onboardingAbiertoEfectivo && estaAutenticado && <ModalActualizaciones onLoginClick={handleLoginClick} />}
 
       <ModalConfirmacion
         show={confirmarLogout}
@@ -580,18 +592,18 @@ return (
 
       <Routes>
         <Route path="/actividades" element={<PaginaActividades />} />
-        <Route path="/actividades/mis-registros" element={<MisActividades onLoginClick={() => setShowLogin(true)} />} />
-        <Route path="/actividades/gestion" element={<GestionActividades onLoginClick={() => setShowLogin(true)} />} />
-        <Route path="/actividades/asistencia/:idEdicion" element={<PaginaAsistenciaActividad key={location.pathname} onLoginClick={() => setShowLogin(true)} />} />
+        <Route path="/actividades/mis-registros" element={<MisActividades onLoginClick={handleLoginClick} />} />
+        <Route path="/actividades/gestion" element={<GestionActividades onLoginClick={handleLoginClick} />} />
+        <Route path="/actividades/asistencia/:idEdicion" element={<PaginaAsistenciaActividad key={location.pathname} onLoginClick={handleLoginClick} />} />
         <Route path="/actividades/misiones/registro/:folio" element={<PaginaRegistroInvitadoMisiones key={location.pathname} />} />
         <Route path="/actividades/trineo/registro/:folio" element={<PaginaRegistroInvitadoTrineo key={location.pathname} />} />
-        <Route path="/actividades/:slug" element={<DetalleActividad onLoginClick={() => setShowLogin(true)} />} />
+        <Route path="/actividades/:slug" element={<DetalleActividad onLoginClick={handleLoginClick} />} />
         <Route path="/campus/campeche/portal" element={
-          <PaginaInicio key={catalogoKey} onLoginClick={() => setShowLogin(true)} />
+          <PaginaInicio key={catalogoKey} onLoginClick={handleLoginClick} />
         } />
         <Route path="/noticias" element={<RedireccionNoticias />} />
         <Route path="/eventos" element={<RedireccionNoticias />} />
-        <Route path="/calendario" element={<PaginaCalendario onLoginClick={() => setShowLogin(true)} />} />
+        <Route path="/calendario" element={<PaginaCalendario onLoginClick={handleLoginClick} />} />
         {/* Compatibilidad: la landing anterior de Campeche ahora vive en
             /campus/campeche. */}
         <Route path="/conoce-clubs" element={<Navigate to="/campus/campeche" replace />} />
@@ -619,7 +631,7 @@ return (
           </RutaProtegida>
         } />
         <Route path="/campus/campeche/portal/club/:id" element={
-          <RutaClubActividad onLoginClick={() => setShowLogin(true)} />
+          <RutaClubActividad onLoginClick={handleLoginClick} />
         } />
         <Route path="/panel" element={<Navigate to="/campus/campeche/alumno/panel" replace />} />
         <Route path="/campus/campeche/alumno/panel" element={
@@ -662,7 +674,7 @@ return (
         <NavegacionInferiorMovil
           estaAutenticado={estaAutenticado}
           tieneInscripcionActiva={tieneInscripcionActiva}
-          onLoginClick={() => setShowLogin(true)}
+          onLoginClick={handleLoginClick}
           onInicioClick={irACatalogo}
         />
       )}

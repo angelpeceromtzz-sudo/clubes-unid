@@ -3,6 +3,7 @@ import { api, getSession, clearSession, actualizarUsuarioSesion } from '../servi
 import {
   iniciarSesionAlmacenada,
   revocarCuentaConfiableEnServidor,
+  renovarSesionConfiable,
 } from '../services/api-core';
 import { useInicializacionMsal } from '../hooks/useInicializacionMsal';
 import { errorRequiereNombreOtp } from '../utils/nombreOtp';
@@ -222,6 +223,16 @@ export function ProveedorAutenticacion({ children: hijos }) {
     }
   }, [despuesDeLogin]);
 
+  const iniciarSesionConfiable = useCallback(async () => {
+    try {
+      const data = await renovarSesionConfiable();
+      await aplicarDatosLogin(data);
+      return { ok: true, user: data.user };
+    } catch (err) {
+      return { ok: false, error: err?.message };
+    }
+  }, [aplicarDatosLogin]);
+
   const cerrarSesion = useCallback(async () => {
     try {
       // Cerrar sesión termina la sesión actual, pero conserva la confianza
@@ -292,7 +303,8 @@ export function ProveedorAutenticacion({ children: hijos }) {
     <ContextoAutenticacion.Provider
       value={{
         usuario, authReady,
-        iniciarSesion, iniciarSesionMicrosoft, iniciarSesionOtp, cerrarSesion, olvidarDispositivo,
+        iniciarSesion, iniciarSesionMicrosoft, iniciarSesionOtp, iniciarSesionConfiable,
+        cerrarSesion, olvidarDispositivo,
         estaAutenticado, esAdmin, esCoordinacion, esAdminOCoordinacion,
         esResponsableClub, esLiderClub, esRectoria,
         esResponsableMural, puedeGestionarMural, puedeGestionarNoticias, puedeAprobarNoticias,
