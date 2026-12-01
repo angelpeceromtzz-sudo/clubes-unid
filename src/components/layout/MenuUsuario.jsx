@@ -13,7 +13,7 @@ function CapaMenu({ esMovil, children }) {
   return esMovil ? createPortal(children, document.body) : children;
 }
 
-export function MenuUsuario({ user, menuAbierto, setMenuAbierto, onPanelClick, onLogout, onLoginClick, onAyuda, itemsNav = [], onNavChange, ocultarHamburguesa = false }) {
+export function MenuUsuario({ user, menuAbierto, setMenuAbierto, onPanelClick, onLogout, onForgetDevice, onLoginClick, onAyuda, itemsNav = [], onNavChange, ocultarHamburguesa = false }) {
   const navigate = useNavigate();
   const { modoOscuro, setModoOscuro, tema } = useTheme();
 // const { noLeidas } = useNoticias();
@@ -225,6 +225,15 @@ export function MenuUsuario({ user, menuAbierto, setMenuAbierto, onPanelClick, o
                   <Icono nombre="login" className="h-4 w-4" strokeWidth={2} />
                   Cerrar sesión
                 </button>
+                {onForgetDevice && (
+                  <button
+                    onClick={() => { onForgetDevice(); setMenuAbierto(false); }}
+                    className={`w-full text-left px-4 py-2.5 text-xs font-medium transition-colors duration-200 rounded-lg cursor-pointer ${tema.dropdownItem} ${modoOscuro ? 'text-slate-400 hover:text-amber-300' : 'text-slate-500 hover:text-amber-700'} flex items-center gap-3`}
+                  >
+                    <Icono nombre="login" className="h-4 w-4" strokeWidth={2} />
+                    Cerrar sesión y olvidar este dispositivo
+                  </button>
+                )}
               </>
             ) : (
               <>

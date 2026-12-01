@@ -195,7 +195,7 @@ const RUTAS_CONOCIDAS = [
 ];
 
 function App() {
-  const { estaAutenticado, authReady, esAdmin, esCoordinacion, esResponsableClub, esRectoria, esResponsableMural, usuario, cerrarSesion, tieneInscripcionActiva } = useAutenticacion();
+  const { estaAutenticado, authReady, esAdmin, esCoordinacion, esResponsableClub, esRectoria, esResponsableMural, usuario, cerrarSesion, olvidarDispositivo, tieneInscripcionActiva } = useAutenticacion();
   const { itemsNav: panelItemsNav, onNavChange: panelOnNavChange } = usePanelNav();
   const { actualizacionesAbiertas } = useNoticias();
   const { tema, modoOscuro } = useTheme();
@@ -207,6 +207,7 @@ function App() {
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
   const [confirmarLogout, setConfirmarLogout] = useState(false);
+  const [confirmarOlvidarDispositivo, setConfirmarOlvidarDispositivo] = useState(false);
   const [catalogoKey] = useState(0);
   const [heroVisible, setHeroVisible] = useState(true);
   const [splashDone, setSplashDone] = useState(false);
@@ -345,6 +346,18 @@ function App() {
       navigate('/campus/campeche/portal');
       setMenuAbierto(false);
       setConfirmarLogout(false);
+    }
+  }
+
+  async function handleForgetDevice() {
+    try {
+      await olvidarDispositivo();
+    } catch (err) {
+      console.error('[Auth] No se pudo olvidar el dispositivo:', err);
+    } finally {
+      navigate('/campus/campeche/portal');
+      setMenuAbierto(false);
+      setConfirmarOlvidarDispositivo(false);
     }
   }
 
@@ -506,6 +519,7 @@ return (
           user={usuario}
           onLoginClick={() => setShowLogin(true)}
           onLogout={() => setConfirmarLogout(true)}
+          onForgetDevice={() => setConfirmarOlvidarDispositivo(true)}
           onPanelClick={irAPanel}
           mostrarFiltros={mostrarFiltros}
           mostrarNoticias={mostrarFiltros || esDetalleClubPortal || location.pathname === '/calendario' || location.pathname === '/admin/panel' || location.pathname === '/campus/campeche/alumno/panel' || location.pathname === '/campus/campeche/portal/responsable-de-club/panel' || /^\/usuarios\/\d+\/perfil$/.test(location.pathname)}
@@ -532,6 +546,17 @@ return (
         tamanoTextoBoton="text-xs"
         onConfirmar={handleLogout}
         onCancelar={() => setConfirmarLogout(false)}
+      />
+
+      <ModalConfirmacion
+        show={confirmarOlvidarDispositivo}
+        titulo="Olvidar este dispositivo"
+        mensaje="Se cerrará la sesión y tendrás que introducir un código OTP la próxima vez que inicies sesión en este navegador."
+        textoConfirmar="Cerrar sesión y olvidar"
+        textoCancelar="Cancelar"
+        tamanoTextoBoton="text-xs"
+        onConfirmar={handleForgetDevice}
+        onCancelar={() => setConfirmarOlvidarDispositivo(false)}
       />
 
       {showLogin && (
