@@ -31,9 +31,9 @@ BEGIN
 
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_usuarios_enlaces_perfil' AND conrelid = 'usuarios'::regclass) THEN
     ALTER TABLE usuarios ADD CONSTRAINT chk_usuarios_enlaces_perfil CHECK (
-      (facebook_url IS NULL OR lower(facebook_url) ~ '^https?://[^[:space:]]+$') AND
-      (x_url IS NULL OR lower(x_url) ~ '^https?://[^[:space:]]+$') AND
-      (instagram_url IS NULL OR lower(instagram_url) ~ '^https?://[^[:space:]]+$') AND
+      (facebook_url IS NULL OR lower(facebook_url) ~ '^https://www\.facebook\.com/[^[:space:]]*$') AND
+      (x_url IS NULL OR lower(x_url) ~ '^https://x\.com/[^[:space:]]*$') AND
+      (instagram_url IS NULL OR lower(instagram_url) ~ '^https://www\.instagram\.com/[^[:space:]]*$') AND
       (sitio_web_url IS NULL OR lower(sitio_web_url) ~ '^https?://[^[:space:]]+$')
     );
   END IF;

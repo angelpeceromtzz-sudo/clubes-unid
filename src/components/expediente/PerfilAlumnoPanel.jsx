@@ -50,8 +50,9 @@ function PerfilAlumnoPanelContenido({ esAlumno, idUsuario, esPropio, editandoIni
   const [mensajePerfil, setMensajePerfil] = useState('');
   const [errorPerfil, setErrorPerfil] = useState('');
   const [formularioPerfil, setFormularioPerfil] = useState({
-    biografia: '', fecha_nacimiento_publica: false, telefono_celular: '', telefono_publico: false,
-    facebook_url: '', x_url: '', instagram_url: '', sitio_web_url: '',
+    biografia: '', fecha_nacimiento: '', fecha_nacimiento_publica: false,
+    telefono_celular: '', telefono_publico: false,
+    facebook_url: '', x_url: '', instagram_url: '',
   });
 
   useEffect(() => {
@@ -65,13 +66,13 @@ function PerfilAlumnoPanelContenido({ esAlumno, idUsuario, esPropio, editandoIni
         setPerfil(datos);
         setFormularioPerfil({
           biografia: datos.biografia || '',
+          fecha_nacimiento: datos.fecha_nacimiento ? String(datos.fecha_nacimiento).slice(0, 10) : '',
           fecha_nacimiento_publica: Boolean(datos.fecha_nacimiento_publica),
           telefono_celular: datos.telefono_celular || '',
           telefono_publico: Boolean(datos.telefono_publico),
           facebook_url: datos.facebook_url || '',
           x_url: datos.x_url || '',
           instagram_url: datos.instagram_url || '',
-          sitio_web_url: datos.sitio_web_url || '',
         });
         setIdPerfilCargado(idUsuario);
       })
@@ -140,13 +141,13 @@ function PerfilAlumnoPanelContenido({ esAlumno, idUsuario, esPropio, editandoIni
   const iniciarEdicion = () => {
     setFormularioPerfil({
       biografia: perfil?.biografia || '',
+      fecha_nacimiento: perfil?.fecha_nacimiento ? String(perfil.fecha_nacimiento).slice(0, 10) : '',
       fecha_nacimiento_publica: Boolean(perfil?.fecha_nacimiento_publica),
       telefono_celular: perfil?.telefono_celular || '',
       telefono_publico: Boolean(perfil?.telefono_publico),
       facebook_url: perfil?.facebook_url || '',
       x_url: perfil?.x_url || '',
       instagram_url: perfil?.instagram_url || '',
-      sitio_web_url: perfil?.sitio_web_url || '',
     });
     setMensajePerfil('');
     setErrorPerfil('');
@@ -161,21 +162,21 @@ function PerfilAlumnoPanelContenido({ esAlumno, idUsuario, esPropio, editandoIni
     try {
       const actualizado = await api.actualizarMiPerfil({
         ...formularioPerfil,
+        fecha_nacimiento: formularioPerfil.fecha_nacimiento || null,
         telefono_celular: formularioPerfil.telefono_celular.trim() || null,
         facebook_url: formularioPerfil.facebook_url.trim() || null,
         x_url: formularioPerfil.x_url.trim() || null,
         instagram_url: formularioPerfil.instagram_url.trim() || null,
-        sitio_web_url: formularioPerfil.sitio_web_url.trim() || null,
       });
       setPerfil((actual) => ({ ...actual, ...actualizado }));
       setFormularioPerfil((actual) => ({
         ...actual,
         biografia: actualizado.biografia || '',
+        fecha_nacimiento: actualizado.fecha_nacimiento ? String(actualizado.fecha_nacimiento).slice(0, 10) : '',
         telefono_celular: actualizado.telefono_celular || '',
         facebook_url: actualizado.facebook_url || '',
         x_url: actualizado.x_url || '',
         instagram_url: actualizado.instagram_url || '',
-        sitio_web_url: actualizado.sitio_web_url || '',
       }));
       setEditando(false);
       setMensajePerfil('Tus cambios se guardaron.');
@@ -187,8 +188,15 @@ function PerfilAlumnoPanelContenido({ esAlumno, idUsuario, esPropio, editandoIni
   };
 
   const enlacesPerfil = [
-    ['Facebook', 'facebook_url'], ['X', 'x_url'], ['Instagram', 'instagram_url'], ['Sitio web personal', 'sitio_web_url'],
+    ['Facebook', 'facebook_url'], ['X', 'x_url'], ['Instagram', 'instagram_url'],
   ];
+  const hoy = new Date();
+  const fechaLimite = (anios) => {
+    const fecha = new Date(hoy.getFullYear() - anios, hoy.getMonth(), hoy.getDate());
+    return fecha.toISOString().slice(0, 10);
+  };
+  const fechaMinimaNacimiento = fechaLimite(90);
+  const fechaMaximaNacimiento = fechaLimite(3);
 
   const IconoOjo = ({ abierto }) => (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
@@ -242,9 +250,19 @@ function PerfilAlumnoPanelContenido({ esAlumno, idUsuario, esPropio, editandoIni
           <div>
             <p className={etiqueta}>Fecha de nacimiento</p>
             <div className="mt-1 flex items-center gap-2">
-              <p className={valor}>{fechaNacimiento}</p>
+              {editando
+                ? <input
+                    id="perfil-fecha-nacimiento"
+                    type="date"
+                    value={formularioPerfil.fecha_nacimiento}
+                    min={fechaMinimaNacimiento}
+                    max={fechaMaximaNacimiento}
+                    onChange={(evento) => cambiarCampoPerfil('fecha_nacimiento', evento.target.value)}
+                    className={campo}
+                  />
+                : <p className={valor}>{fechaNacimiento}</p>}
               {editando && (
-                <button type="button" disabled={!perfil?.fecha_nacimiento} onClick={() => cambiarCampoPerfil('fecha_nacimiento_publica', !formularioPerfil.fecha_nacimiento_publica)} className={`inline-flex cursor-pointer items-center justify-center rounded-full border p-1 disabled:cursor-not-allowed disabled:opacity-50 ${formularioPerfil.fecha_nacimiento_publica ? 'border-amber-400 text-amber-500' : (modoOscuro ? 'border-slate-600 text-slate-400' : 'border-slate-300 text-slate-500')}`} title={formularioPerfil.fecha_nacimiento_publica ? 'Hacer privada' : 'Hacer pública'}>
+                <button type="button" disabled={!formularioPerfil.fecha_nacimiento} onClick={() => cambiarCampoPerfil('fecha_nacimiento_publica', !formularioPerfil.fecha_nacimiento_publica)} className={`inline-flex cursor-pointer items-center justify-center rounded-full border p-1 disabled:cursor-not-allowed disabled:opacity-50 ${formularioPerfil.fecha_nacimiento_publica ? 'border-amber-400 text-amber-500' : (modoOscuro ? 'border-slate-600 text-slate-400' : 'border-slate-300 text-slate-500')}`} title={formularioPerfil.fecha_nacimiento_publica ? 'Hacer privada' : 'Hacer pública'}>
                   <IconoOjo abierto={formularioPerfil.fecha_nacimiento_publica} />
                 </button>
               )}
@@ -264,7 +282,7 @@ function PerfilAlumnoPanelContenido({ esAlumno, idUsuario, esPropio, editandoIni
             <label className={etiqueta} htmlFor="perfil-telefono">Teléfono celular</label>
             {editando
               ? <>
-                  <input id="perfil-telefono" type="tel" value={formularioPerfil.telefono_celular} onChange={(evento) => setFormularioPerfil((actual) => ({ ...actual, telefono_celular: evento.target.value, telefono_publico: evento.target.value.trim() ? actual.telefono_publico : false }))} maxLength={20} autoComplete="tel" placeholder="Ej. +52 981 123 4567" className={campo} />
+                  <input id="perfil-telefono" type="tel" value={formularioPerfil.telefono_celular} onChange={(evento) => setFormularioPerfil((actual) => ({ ...actual, telefono_celular: evento.target.value, telefono_publico: evento.target.value.trim() ? actual.telefono_publico : false }))} maxLength={15} autoComplete="tel" placeholder="Ej. +52 981 123 4567" className={campo} />
                   <div className="mt-2 flex items-center gap-2">
                     <button type="button" disabled={!formularioPerfil.telefono_celular.trim()} onClick={() => cambiarCampoPerfil('telefono_publico', !formularioPerfil.telefono_publico)} className={`inline-flex cursor-pointer items-center justify-center rounded-full border p-1 disabled:cursor-not-allowed disabled:opacity-50 ${formularioPerfil.telefono_publico ? 'border-amber-400 text-amber-500' : (modoOscuro ? 'border-slate-600 text-slate-400' : 'border-slate-300 text-slate-500')}`} title={formularioPerfil.telefono_publico ? 'Hacer privado' : 'Hacer público'}>
                       <IconoOjo abierto={formularioPerfil.telefono_publico} />

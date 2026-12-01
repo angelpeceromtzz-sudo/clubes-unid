@@ -20,7 +20,7 @@ router.get('/:id/perfil', authenticate, async (req, res) => {
               u.institutional_id, u.id_rol, r.nombre_rol as rol,
               u.id_licenciatura, u.cuatrimestre, u.fecha_nacimiento, u.biografia,
               u.fecha_nacimiento_publica, u.telefono_celular, u.telefono_publico,
-              u.facebook_url, u.x_url, u.instagram_url, u.sitio_web_url, u.intereses_publicos,
+              u.facebook_url, u.x_url, u.instagram_url, u.intereses_publicos,
               (SELECT l.nombre FROM cat_licenciaturas l WHERE l.id_licenciatura = u.id_licenciatura) AS licenciatura
        FROM usuarios u
        JOIN cat_roles r ON r.id_rol = u.id_rol
@@ -60,7 +60,7 @@ router.get('/:id/perfil', authenticate, async (req, res) => {
     ]);
 
     // Visitantes: solo lo que el usuario marcó como público o lo que siempre es
-    // público (correo, matrícula, biografía, enlaces y reconocimientos). Se filtra
+    // público (correo, matrícula, biografía, redes y reconocimientos). Se filtra
     // en servidor. El dueño ve además sus intereses, sea cual sea su visibilidad.
     const reconocimientos = esPropio
       ? reconocimientosRes.rows
@@ -76,7 +76,6 @@ router.get('/:id/perfil', authenticate, async (req, res) => {
       facebook_url: row.facebook_url,
       x_url: row.x_url,
       instagram_url: row.instagram_url,
-      sitio_web_url: row.sitio_web_url,
       reconocimientos,
       intereses: interesesRes.rows.map((r) => r.nombre),
       es_alumno: row.id_rol === ROL_ALUMNO,
