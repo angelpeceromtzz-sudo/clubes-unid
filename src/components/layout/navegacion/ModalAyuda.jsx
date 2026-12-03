@@ -1,10 +1,11 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { BotonCerrar } from '../../ui/BotonCerrar';
 import { ModalBase } from '../../ui/ModalBase';
 
 export function ModalAyuda({ show, onClose, mostrarTutorial = false, onVerTutorial }) {
   const { tema, modoOscuro } = useTheme();
+  const ubicacion = useLocation();
 
   return (
     <ModalBase show={show} onClose={onClose} maxWidth="max-w-md">
@@ -24,6 +25,7 @@ export function ModalAyuda({ show, onClose, mostrarTutorial = false, onVerTutori
         </div>
         <Link
           to="/preguntas-frecuentes"
+          state={{ rutaOrigen: `${ubicacion.pathname}${ubicacion.search}` }}
           onClick={onClose}
           className="flex items-center justify-center w-full px-5 py-3 rounded-full bg-amber-400 text-[#0e162c] font-black text-sm hover:bg-amber-300 transition"
         >

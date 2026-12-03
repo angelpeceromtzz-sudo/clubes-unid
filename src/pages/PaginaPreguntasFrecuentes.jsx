@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTheme } from '../contexts/ThemeContext';
 import { BarraGeneral } from '../components/layout/barra-navegacion/BarraGeneral';
 import { PiePagina } from '../components/layout/PiePagina';
@@ -62,6 +62,8 @@ const SECCIONES = [
 ];
 
 export default function PaginaPreguntasFrecuentes() {
+  const ubicacion = useLocation();
+  const logoTo = ubicacion.state?.rutaOrigen || '/campus/campeche/portal';
   const { modoOscuro } = useTheme();
   const oscuro = modoOscuro;
 
@@ -71,7 +73,7 @@ export default function PaginaPreguntasFrecuentes() {
 
   return (
     <main className={oscuro ? 'bg-[#0b111e] text-white' : 'bg-slate-50 text-slate-900'}>
-      <BarraGeneral />
+      <BarraGeneral logoTo={logoTo} />
       <section className="max-w-3xl mx-auto px-6 sm:px-8 py-12 sm:py-16 space-y-10">
         <div>
           <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Preguntas frecuentes</h1>
