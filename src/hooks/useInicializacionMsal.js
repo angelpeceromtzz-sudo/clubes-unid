@@ -12,6 +12,16 @@ import { msalInstance, loginRequest } from '../services/authConfig';
 import { jwtExpirado, jwtRequiereRenovacion } from '../utils/jwt';
 import { rutaRegresoActividades } from '../utils/rutaRegresoActividades';
 
+const CLAVE_FORZAR_RENOVACION = 'clubsunid:forzar-renovacion-sesion';
+
+function limpiarForzarRenovacion() {
+  try {
+    sessionStorage.removeItem(CLAVE_FORZAR_RENOVACION);
+  } catch {
+    // La inicialización no debe fallar si el almacenamiento está bloqueado.
+  }
+}
+
 function rutaDeRegreso() {
   return rutaRegresoActividades(window.location.pathname, window.location.search);
 }
@@ -31,6 +41,12 @@ export function useInicializacionMsal({ onLoggedIn, onLoggedOut, onReady }) {
 
     async function inicializar() {
       const epocaInicial = capturarEpocaSesion();
+      let forzarRenovacion = false;
+      try {
+        forzarRenovacion = sessionStorage.getItem(CLAVE_FORZAR_RENOVACION) === 'true';
+      } catch {
+        // Si el almacenamiento está bloqueado, se conserva el flujo normal.
+      }
       const registrarRegreso = () => window.history.replaceState({}, document.title, rutaDeRegreso());
 
       async function adoptarGanadoraOSalir() {
@@ -53,6 +69,7 @@ export function useInicializacionMsal({ onLoggedIn, onLoggedOut, onReady }) {
           await adoptarGanadoraOSalir();
           return;
         }
+        limpiarForzarRenovacion();
         registrarRegreso();
         await onLoggedIn?.({ ...data, sesionPersistida: true });
       }
@@ -82,7 +99,7 @@ export function useInicializacionMsal({ onLoggedIn, onLoggedOut, onReady }) {
         const sesion = getSession();
         const tokenExpirado = sesion?.token ? jwtExpirado(sesion.token) : true;
         const requiereRenovacion = sesion?.token ? jwtRequiereRenovacion(sesion.token) : false;
-        const necesitaNuevaSesion = !sesion || tokenExpirado || requiereRenovacion;
+        const necesitaNuevaSesion = !sesion || tokenExpirado || requiereRenovacion || forzarRenovacion;
 
         const cuentaConfiable = obtenerCuentaConfiable();
         const idSesion = sesion?.user?.id_usuario ?? sesion?.user?.id;
@@ -93,6 +110,7 @@ export function useInicializacionMsal({ onLoggedIn, onLoggedOut, onReady }) {
           try {
             const data = await renovarSesionConfiable();
             if (cancelado) return;
+            limpiarForzarRenovacion();
             registrarRegreso();
             await onLoggedIn?.(data);
             return;
@@ -116,7 +134,7 @@ export function useInicializacionMsal({ onLoggedIn, onLoggedOut, onReady }) {
         }
 
         const sesionGanadora = sesionActualVigente();
-        if (sesionGanadora) {
+        if (sesionGanadora && !forzarRenovacion) {
           registrarRegreso();
           await onLoggedIn?.({ user: sesionGanadora.user });
           return;
@@ -147,6 +165,17 @@ export function useInicializacionMsal({ onLoggedIn, onLoggedOut, onReady }) {
         if (necesitaNuevaSesion) {
           if (!conservaEpocaSesion(epocaInicial)) {
             await adoptarGanadoraOSalir();
+            return;
+          }
+          // Si el token local venció pero no se pudo renovar, no descartamos
+          // la sesión ni dejamos que la ruta protegida rebote a la landing.
+          // La tarjeta global permite reintentar en esta misma URL.
+          if (sesion?.token && sesion?.user && (tokenExpirado || requiereRenovacion || forzarRenovacion)) {
+            const evento = typeof navigator !== 'undefined' && navigator.onLine === false
+              ? 'clubsunid:sin-conexion'
+              : 'clubsunid:sesion-invalida';
+            window.dispatchEvent(new CustomEvent(evento));
+            await onLoggedIn?.({ user: sesion.user });
             return;
           }
           if (tokenExpirado || requiereRenovacion) {

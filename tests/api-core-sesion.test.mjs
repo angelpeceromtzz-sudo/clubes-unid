@@ -18,6 +18,7 @@ let llamadas;
 let responderFetch;
 let alEscribir;
 let alLeer;
+let eventos;
 
 function crearLocks() {
   const colas = new Map();
@@ -123,7 +124,8 @@ beforeEach(() => {
     configurable: true,
     value: { locks: crearLocks() },
   });
-  globalThis.window = { dispatchEvent() {} };
+  eventos = [];
+  globalThis.window = { dispatchEvent(evento) { eventos.push(evento.type); } };
   llamadas = [];
   responderFetch = async () => new Response(JSON.stringify({ ok: true }), {
     status: 200,
@@ -156,6 +158,40 @@ test('si otra pestaña cambia la cuenta durante la renovación, A falla con 409 
   await assert.rejects(solicitud, (error) => error.status === 409);
   assert.equal(llamadasRenovacion().length, 1);
   assert.equal(api.getToken(), tokenB, 'la sesión ganadora de B no debe sobrescribirse');
+});
+
+test('un 401 con token avisa de sesión inválida sin borrar la sesión ni pedir login', async () => {
+  const token = tokenVigente(7);
+  await api.setSession(sesion(7, token));
+  responderFetch = async () => new Response(JSON.stringify({ error: 'Token inválido o expirado' }), {
+    status: 401,
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+  await assert.rejects(api.request('/recurso-protegido'), (error) => (
+    error.status === 401 && error.message.includes('Recarga la página')
+  ));
+
+  assert.equal(api.getToken(), token);
+  assert.ok(eventos.includes('clubsunid:sesion-invalida'));
+  assert.ok(!eventos.includes('clubsunid:session-expired'));
+});
+
+test('un fallo de red emite el aviso global y conserva la sesión del navegador', async () => {
+  const token = tokenVigente(8);
+  await api.setSession(sesion(8, token));
+  responderFetch = async () => { throw new Error('Failed to fetch'); };
+
+  const errorOriginal = console.error;
+  console.error = () => {};
+  try {
+    await assert.rejects(api.request('/recurso'), (error) => error.status === 0);
+  } finally {
+    console.error = errorOriginal;
+  }
+
+  assert.equal(api.getToken(), token);
+  assert.ok(eventos.includes('clubsunid:sin-conexion'));
 });
 
 test('la validación y persistencia de renovación son atómicas frente a login cross-tab', async () => {

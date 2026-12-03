@@ -1,5 +1,6 @@
 import { leerSegundosReintento } from '../utils/reintentosHttp';
 import { jwtRequiereRenovacion, jwtVencePronto } from '../utils/jwt';
+import { motivoAvisoConexion } from '../utils/avisosConexion';
 
 // La URL por defecto es el backend de Render; VITE_API_URL permite apuntar a
 // otro entorno (p. ej. http://localhost:4000/api en desarrollo local) sin
@@ -15,24 +16,6 @@ const FORMATO_TOKEN_DISPOSITIVO = /^[a-f0-9]{64}$/i;
 // la renovación de A, ni un login nuevo comparte la promesa de la época anterior.
 const renovacionesPendientes = new Map();
 let contadorEpoca = 0;
-let sesionExpiradaEnCurso = false;
-
-function limpiarSesionPor401() {
-  if (sesionExpiradaEnCurso) return;
-  sesionExpiradaEnCurso = true;
-  try {
-    localStorage.removeItem('unid_session');
-    localStorage.removeItem('unid_session_epoch');
-  } catch {
-    // Ignorar fallos de almacenamiento; el evento sigue notificando.
-  }
-  try {
-    window.dispatchEvent(new CustomEvent('clubsunid:session-expired'));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'unid_session', newValue: null }));
-  } catch {
-    // Ignorar entornos sin window/dispatchEvent.
-  }
-}
 
 export function obtenerIdDispositivo() {
   try {
@@ -410,7 +393,6 @@ export async function setSession(data) {
     invalidarEpocaSesion();
     persistirSesion(data);
   });
-  sesionExpiradaEnCurso = false;
 }
 
 // Actualiza el perfil almacenado con los datos autoritativos de /auth/me sin
@@ -451,7 +433,6 @@ export async function iniciarSesionAlmacenada(data, {
     // La sesión y su cuenta confiable se escriben en la misma sección crítica.
     if (dispositivoConfiable) guardarCuentaConfiable(dispositivoConfiable, data.user);
     else if (revocarDispositivo) limpiarCuentaConfiable();
-    sesionExpiradaEnCurso = false;
     return data;
   });
 }
@@ -463,7 +444,6 @@ export async function clearSession({ epocaEsperada, limpiarCuenta = false } = {}
     invalidarEpocaSesion();
     localStorage.removeItem('unid_session');
     if (limpiarCuenta) limpiarCuentaConfiable();
-    sesionExpiradaEnCurso = false;
     return true;
   });
 }
@@ -529,6 +509,7 @@ export async function request(endpoint, options = {}) {
     // inglés ('Failed to fetch'); aquí se traduce a un mensaje propio y se
     // marca status 0 para que el consumidor pueda distinguirlo.
     console.error('[API] Sin conexión en %s:', endpoint, err);
+    window.dispatchEvent(new CustomEvent('clubsunid:sin-conexion'));
     const error = new Error('No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.');
     error.status = 0;
     throw error;
@@ -552,14 +533,19 @@ export async function request(endpoint, options = {}) {
   }
 
   if (!res.ok) {
-    if (res.status === 401) limpiarSesionPor401();
+    const motivoAviso = motivoAvisoConexion({ status: res.status, token, endpoint, data });
+    if (motivoAviso === 'sesion') {
+      window.dispatchEvent(new CustomEvent('clubsunid:sesion-invalida'));
+    }
     const servidor = typeof data?.error === 'string' && data.error ? data.error : null;
     // H19: los fallos sistémicos llevan mensaje propio (el 500 del backend y
     // el 404 global no son texto pensado para pintarse); el resto de 4xx son
     // mensajes de contrato de la API —validación, credenciales, permisos— ya
     // redactados en español para la persona usuaria, y se conservan tal cual.
     let mensaje = servidor;
-    if (res.status >= 500) {
+    if (motivoAviso === 'sesion') {
+      mensaje = 'No se pudo verificar tu sesión. Recarga la página para volver a intentarlo.';
+    } else if (res.status >= 500) {
       mensaje = 'El servidor tuvo un problema. Intenta de nuevo en unos momentos.';
     } else if (res.status === 404 && servidor?.startsWith('Ruta no encontrada')) {
       mensaje = 'La operación solicitada no está disponible.';
