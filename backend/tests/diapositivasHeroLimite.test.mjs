@@ -14,7 +14,7 @@ const jwt = (await import('jsonwebtoken')).default;
 const { default: pool } = await import('../db.js');
 const { default: diapositivasRouter } = await import('../routes/diapositivasHero.js');
 
-const MAX_BANNERS = 6;
+const MAX_BANNERS = 7;
 
 // Estado de la tabla simulada
 let banneres = [];
@@ -216,7 +216,7 @@ test('POST con el límite alcanzado responde 409 y no inserta', async () => {
 
   assert.equal(r.status, 409);
   const cuerpo = await r.json();
-  assert.match(cuerpo.error, /Límite de 6 banners alcanzado/);
+  assert.match(cuerpo.error, /Límite de 7 banners alcanzado/);
   assert.equal(banneres.length, MAX_BANNERS, 'no debe insertarse un banner más');
   assert.ok(
     !consultas.some((c) => /INSERT INTO diapositivas_hero/.test(c.sql)),
@@ -228,14 +228,14 @@ test('POST con el límite alcanzado responde 409 y no inserta', async () => {
   );
 });
 
-test('POST con siete banners (estado actual) no borra nada y responde 409', async () => {
+test('POST con ocho banners (por encima del límite) no borra nada y responde 409', async () => {
   sembrar(MAX_BANNERS + 1);
   const idsPrevios = banneres.map((b) => b.id_diapositiva);
 
   const r = await crearBanner();
 
   assert.equal(r.status, 409);
-  assert.equal(banneres.length, MAX_BANNERS + 1, 'los siete registros se conservan');
+  assert.equal(banneres.length, MAX_BANNERS + 1, 'los ocho registros se conservan');
   assert.deepEqual(banneres.map((b) => b.id_diapositiva), idsPrevios, 'no se modifica ningún registro');
   assert.ok(
     !consultas.some((c) => /DELETE FROM/i.test(c.sql)),
@@ -246,11 +246,11 @@ test('POST con siete banners (estado actual) no borra nada y responde 409', asyn
 test('POST por debajo del límite crea el banner y lo registra', async () => {
   sembrar(MAX_BANNERS - 1);
 
-  const r = await crearBanner('Sexto banner');
+  const r = await crearBanner('Séptimo banner');
 
   assert.equal(r.status, 201);
   const cuerpo = await r.json();
-  assert.equal(cuerpo.titulo, 'Sexto banner');
+  assert.equal(cuerpo.titulo, 'Séptimo banner');
   assert.equal(banneres.length, MAX_BANNERS);
 });
 
@@ -282,5 +282,5 @@ test('dos peticiones simultáneas con cinco banners: solo una crea el sexto', as
   const estados = [r1.status, r2.status].sort();
 
   assert.deepEqual(estados, [201, 409], 'una creación se acepta y la otra se rechaza');
-  assert.equal(banneres.length, MAX_BANNERS, 'no puede quedar un séptimo banner');
+  assert.equal(banneres.length, MAX_BANNERS, 'no puede quedar un octavo banner');
 });
