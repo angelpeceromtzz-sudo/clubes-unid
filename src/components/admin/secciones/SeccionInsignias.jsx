@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTheme } from '../../../contexts/ThemeContext';
+import { useAdminSecret } from '../../../contexts/AdminSecretContext';
 import { request } from '../../../services/api';
 import { uploadService } from '../../../services/upload.service';
 import { Spinner } from '../../ui/Spinner';
@@ -7,6 +8,7 @@ import { Alerta } from '../../ui/Alerta';
 
 export function SeccionInsignias() {
   const { modoOscuro, tema } = useTheme();
+  const { solicitarAdminSecret } = useAdminSecret();
   const [insignias, setInsignias] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -96,11 +98,19 @@ export function SeccionInsignias() {
 
   const guardar = async (e) => {
     e.preventDefault();
-    setGuardando(true);
     setError('');
     setMensaje('');
+    const password = await solicitarAdminSecret({
+      titulo: editandoId ? 'Editar insignia' : 'Crear insignia',
+      descripcion: editandoId
+        ? 'Ingresa la contraseña de administrador para guardar los cambios de la insignia.'
+        : 'Ingresa la contraseña de administrador para crear la insignia.',
+      textoConfirmar: editandoId ? 'Guardar cambios' : 'Crear insignia',
+    });
+    if (!password) return;
+    setGuardando(true);
     try {
-      const body = { nombre, descripcion: descripcion || null, imagen: imagen || null };
+      const body = { nombre, descripcion: descripcion || null, imagen: imagen || null, password };
       if (editandoId) {
         await request(`/insignias/${editandoId}`, { method: 'PUT', body: JSON.stringify(body) });
         setMensaje('Insignia actualizada.');
@@ -128,8 +138,15 @@ export function SeccionInsignias() {
 
   const eliminar = async (id) => {
     if (!window.confirm('¿Desactivar esta insignia? Los alumnos que ya la tienen la seguirán viendo.')) return;
+    const password = await solicitarAdminSecret({
+      titulo: 'Desactivar insignia',
+      descripcion: 'Ingresa la contraseña de administrador para desactivar la insignia.',
+      textoConfirmar: 'Desactivar',
+      variante: 'danger',
+    });
+    if (!password) return;
     try {
-      await request(`/insignias/${id}`, { method: 'DELETE' });
+      await request(`/insignias/${id}`, { method: 'DELETE', body: JSON.stringify({ password }) });
       setMensaje('Insignia desactivada.');
       await cargar();
     } catch (err) {

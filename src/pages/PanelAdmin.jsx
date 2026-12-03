@@ -21,8 +21,7 @@ import { ModalFormularioUsuario } from '../components/admin/modales/ModalFormula
 import { TablaHistorial } from '../components/admin/tablas/TablaHistorial';
 import { SeccionExpediente } from '../components/expediente/SeccionExpediente';
 import { TablaActividad } from '../components/admin/tabla-actividad/TablaActividad';
-import { ModalPasswordAdmin } from '../components/admin/modales/ModalPasswordAdmin';
-import { ModalDesactivarUsuario } from '../components/admin/modales/ModalDesactivarUsuario';
+import { ModalContrasenaAdmin } from '../components/admin/modales/ModalContrasenaAdmin';
 import { SeccionDiapositivas } from '../components/admin/seccion-diapositivas/SeccionDiapositivas';
 import { SeccionEncuestas } from '../components/admin/seccion-encuestas/SeccionEncuestas';
 import { SeccionNoticias } from '../components/admin/seccion-noticias/SeccionNoticias';
@@ -171,13 +170,19 @@ export function PanelAdmin() {
             onFormChange={d.handleUsuarioFormChange}
           />
 
-          <ModalPasswordAdmin
+          <ModalContrasenaAdmin
             show={d.modalAdmin.show}
-            targetUser={d.modalAdmin.targetUser}
-            accion={d.modalAdmin.accion}
+            titulo={d.modalAdmin.accion === 'promote' ? 'Promover a Admin' : 'Degradar Admin'}
+            descripcion={
+              d.modalAdmin.accion === 'promote'
+                ? `¿Promover a "${d.modalAdmin.targetUser?.nombre_completo || ''}" como administrador? Ingresa la contraseña para confirmar.`
+                : `¿Degradar a "${d.modalAdmin.targetUser?.nombre_completo || ''}" a alumno? Ingresa la contraseña para confirmar.`
+            }
+            textoConfirmar={d.modalAdmin.accion === 'promote' ? 'Promover' : 'Degradar'}
+            variante={d.modalAdmin.accion === 'promote' ? 'primary' : 'danger'}
             enviando={d.enviandoAdmin}
             error={d.errorAdmin}
-            onConfirm={d.manejarAdminAction}
+            onConfirm={(password) => d.manejarAdminAction(password)}
             onClose={d.cerrarModalAdmin}
           />
 
@@ -210,14 +215,17 @@ export function PanelAdmin() {
             onCancelar={d.cancelarPendienteUsuario}
           />
 
-          <ModalDesactivarUsuario
-            key={`${d.pendienteConfirmacionUsuario?.tipo === 'desactivar'}-${d.pendienteConfirmacionUsuario?.userId || ''}`}
+          <ModalContrasenaAdmin
+            key={`desactivar-${d.pendienteConfirmacionUsuario?.userId || ''}`}
             show={!!d.pendienteConfirmacionUsuario && d.pendienteConfirmacionUsuario?.tipo === 'desactivar'}
-            nombre={d.pendienteConfirmacionUsuario?.nombre || ''}
+            titulo="Desactivar usuario"
+            descripcion={`Se desactivará la cuenta de "${d.pendienteConfirmacionUsuario?.nombre || ''}". Sus datos e historial se conservarán y podrás reactivarla después. Ingresa la contraseña para confirmar.`}
+            textoConfirmar="Desactivar usuario"
+            variante="danger"
             enviando={d.desactivandoUsuario}
             error={d.errorDesactivacionUsuario}
-            onConfirmar={d.confirmarPendienteUsuario}
-            onCancelar={d.cancelarPendienteUsuario}
+            onConfirm={(password) => d.confirmarPendienteUsuario(password)}
+            onClose={d.cancelarPendienteUsuario}
           />
 
           <ModalConfirmacion

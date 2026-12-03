@@ -2,9 +2,11 @@ import { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
 import { useConfirmacionPendiente } from './useConfirmacionPendiente';
 import { useAdminActionModal } from './useAdminActionModal';
+import { useAdminSecret } from '../contexts/AdminSecretContext';
 import { filtrarUsuarios } from '../utils/filtros';
 
 export function useAdminUsuarios(refetchClubes, setFeedback, setErrorFeedback) {
+  const { solicitarAdminSecret } = useAdminSecret();
   const [usuarios, setUsuarios] = useState([]);
   const [totalUsuarios, setTotalUsuarios] = useState(0);
   const [counts, setCounts] = useState({ alumnos: 0, conClub: 0 });
@@ -67,7 +69,11 @@ export function useAdminUsuarios(refetchClubes, setFeedback, setErrorFeedback) {
   }, [busqueda, filtroRol, cargarPagina]);
 
   const handleRoleChange = useCallback(async (userId, nuevoRolId) => {
-    const password = window.prompt('Ingresa la contraseña de administrador para cambiar el rol:');
+    const password = await solicitarAdminSecret({
+      titulo: 'Cambiar rol de usuario',
+      descripcion: 'Ingresa la contraseña de administrador para confirmar el cambio de rol.',
+      textoConfirmar: 'Cambiar rol',
+    });
     if (!password) return;
     try {
       await api.updateUserRol(userId, nuevoRolId, password);
@@ -77,7 +83,7 @@ export function useAdminUsuarios(refetchClubes, setFeedback, setErrorFeedback) {
     } catch (err) {
       setErrorFeedback(err.message);
     }
-  }, [setFeedback, setErrorFeedback]);
+  }, [setFeedback, setErrorFeedback, solicitarAdminSecret]);
 
   const handleRemoveFromClub = useCallback((userId) => {
     solicitarConfirmacion({ tipo: 'bajaAlumno', userId });
@@ -169,7 +175,11 @@ export function useAdminUsuarios(refetchClubes, setFeedback, setErrorFeedback) {
     }
     setEnviandoUsuario(true);
     try {
-      const password = window.prompt('Ingresa la contraseña de administrador para crear el usuario:');
+      const password = await solicitarAdminSecret({
+        titulo: 'Crear usuario',
+        descripcion: 'Ingresa la contraseña de administrador para confirmar la creación del usuario.',
+        textoConfirmar: 'Crear usuario',
+      });
       if (!password) {
         setEnviandoUsuario(false);
         return;
@@ -184,7 +194,7 @@ export function useAdminUsuarios(refetchClubes, setFeedback, setErrorFeedback) {
     } finally {
       setEnviandoUsuario(false);
     }
-  }, [formularioUsuario, setFeedback]);
+  }, [formularioUsuario, setFeedback, solicitarAdminSecret]);
 
   const confirmarPendiente = useCallback(async (password) => {
     const pendiente = pendienteConfirmacion;

@@ -6,6 +6,17 @@ import { ROL_ADMIN, ROL_COORDINACION } from '../constants/roles.js';
 const router = Router();
 const esAdmin = (req) => requireRole(ROL_ADMIN, ROL_COORDINACION)(req, null, () => {});
 
+// Segunda barrera para escribir el catálogo: además del rol, se exige el
+// ADMIN_SECRET configurado. Mismo contrato que otras rutas administrativas.
+function verificarAdminSecret(req, res) {
+  const ADMIN_SECRET = process.env.ADMIN_SECRET;
+  if (!ADMIN_SECRET || req.body?.password !== ADMIN_SECRET) {
+    res.status(403).json({ error: 'Contraseña de administrador incorrecta' });
+    return false;
+  }
+  return true;
+}
+
 router.use(authenticate, requireRole(ROL_ADMIN, ROL_COORDINACION));
 
 // Listar ediciones disponibles para otorgar por edición.
@@ -45,6 +56,7 @@ router.get('/', async (req, res) => {
 // Crear insignia.
 router.post('/', async (req, res) => {
   try {
+    if (!verificarAdminSecret(req, res)) return;
     const { nombre, descripcion, imagen } = req.body || {};
     if (typeof nombre !== 'string' || !nombre.trim()) {
       return res.status(400).json({ error: 'El nombre es requerido' });
@@ -73,6 +85,7 @@ router.post('/', async (req, res) => {
 // Editar insignia (global: afecta a todos los que la tienen).
 router.put('/:id', async (req, res) => {
   try {
+    if (!verificarAdminSecret(req, res)) return;
     const id = parseInt(req.params.id, 10);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Identificador inválido' });
     const { nombre, descripcion, imagen, activa } = req.body || {};
@@ -104,6 +117,7 @@ router.put('/:id', async (req, res) => {
 // Eliminar (soft delete).
 router.delete('/:id', async (req, res) => {
   try {
+    if (!verificarAdminSecret(req, res)) return;
     const id = parseInt(req.params.id, 10);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Identificador inválido' });
     const result = await pool.query(
