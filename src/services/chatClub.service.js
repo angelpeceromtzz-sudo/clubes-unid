@@ -9,10 +9,16 @@ export const chatClubService = {
   enviarMensajeChat: (idClub, contenido, menciones) => request(`/chat-clubes/clubes/${idClub}/mensajes`, {
     method: 'POST', body: JSON.stringify({ contenido, menciones }),
   }),
+  enviarStickerChat: (idClub, sticker) => request(`/chat-clubes/clubes/${idClub}/mensajes`, {
+    method: 'POST', body: JSON.stringify({ sticker }),
+  }),
   editarMensajeChat: (idClub, idMensaje, contenido, menciones) => request(`/chat-clubes/clubes/${idClub}/mensajes/${idMensaje}`, {
     method: 'PUT', body: JSON.stringify({ contenido, menciones }),
   }),
   eliminarMensajeChat: (idClub, idMensaje) => request(`/chat-clubes/clubes/${idClub}/mensajes/${idMensaje}`, { method: 'DELETE' }),
+  alternarReaccionChat: (idClub, idMensaje, emoji) => request(`/chat-clubes/clubes/${idClub}/mensajes/${idMensaje}/reacciones`, {
+    method: 'PUT', body: JSON.stringify({ emoji }),
+  }),
   fijarMensajeChat: (idClub, idMensaje, fijado) => request(`/chat-clubes/clubes/${idClub}/mensajes/${idMensaje}/fijado`, {
     method: 'PUT', body: JSON.stringify({ fijado }),
   }),

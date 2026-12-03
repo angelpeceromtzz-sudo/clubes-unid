@@ -20,6 +20,27 @@ export function EstadoActividad({ estado }) {
   return <span className={'inline-flex rounded-full px-3 py-1 text-xs font-semibold ' + (['abierta', 'confirmado', 'publicada'].includes(estado) ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300')}>{etiquetas[estado] || estado}</span>;
 }
 
+export function EncabezadoParticipante({ registro, invitado = registro?.tipo_participante === 'invitado' }) {
+  const { modoOscuro, tema } = useTheme();
+  const iniciales = (registro?.nombre_completo || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((parte) => Array.from(parte)[0]).join('').toLocaleUpperCase('es-MX') || '?';
+  const identificacion = invitado
+    ? `Invitado${registro?.folio ? ' · Folio ' + registro.folio : ''}`
+    : registro?.matricula
+      ? 'Matrícula ' + registro.matricula
+      : registro?.folio
+        ? 'Folio ' + registro.folio
+        : 'Participante UNID';
+
+  return <div className="flex min-w-0 items-center gap-3">
+    <span aria-hidden="true" className={'grid h-11 w-11 shrink-0 place-items-center rounded-full text-sm font-black ' + (modoOscuro ? 'bg-amber-400/20 text-amber-300' : 'bg-amber-100 text-amber-800')}>{iniciales}</span>
+    <span className="min-w-0 flex-1">
+      <span className={'block break-words font-bold ' + tema.title}>{registro?.nombre_completo || 'Participante'}</span>
+      <span className={'block text-xs ' + tema.subtitle}>{identificacion}</span>
+    </span>
+    <EstadoActividad estado={registro?.estado} />
+  </div>;
+}
+
 export function FechaActividad({ fecha, hora }) {
   if (!fecha) return <span>Fecha por anunciar</span>;
   return <time dateTime={fecha}>{new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(fecha + 'T12:00:00Z'))}{hora ? ' · ' + hora : ''}</time>;

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import pool from '../db.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { esIdEntero } from '../lib/validarId.js';
+import { resumirExpediente } from '../lib/resumirExpediente.js';
 import { ROL_ADMIN, ROL_ALUMNO, ROL_COORDINACION, ROL_RECTORIA } from '../constants/roles.js';
 import rateLimit from 'express-rate-limit';
 import { UMBRALES, limitadorLecturasPesadas } from '../lib/rateLimits.js';
@@ -127,31 +128,6 @@ const MAX_RESULTADOS = 25;
 
 function escaparLike(texto) {
   return texto.replace(/[\\%_]/g, '\\$&');
-}
-
-function resumirTrayectoria({ membresias, postulaciones, asistencia }) {
-  const clubes = new Set([
-    ...membresias.map(m => m.id_club),
-    ...postulaciones.map(p => p.id_club),
-    ...asistencia.map(a => a.id_club),
-  ]);
-  const totalSesiones = asistencia.reduce((suma, a) => suma + a.sesiones_registradas, 0);
-  const asistidas = asistencia.reduce((suma, a) => suma + a.presentes + a.justificadas, 0);
-  const fechas = [
-    ...membresias.map(m => m.fecha_inscripcion),
-    ...postulaciones.map(p => p.fecha_envio),
-  ].filter(Boolean).sort();
-
-  return {
-    clubes_distintos: clubes.size,
-    membresias_activas: membresias.filter(m => m.estatus === 'activo').length,
-    total_postulaciones: postulaciones.length,
-    sesiones_registradas: totalSesiones,
-    sesiones_asistidas: asistidas,
-    porcentaje_asistencia: totalSesiones > 0 ? Math.round((asistidas / totalSesiones) * 100) : null,
-    primer_registro: fechas[0] || null,
-    ultimo_registro: fechas[fechas.length - 1] || null,
-  };
 }
 
 router.get('/buscar', limitadorLecturasPesadas, async (req, res) => {
@@ -356,10 +332,12 @@ router.get('/:id', limitadorLecturasPesadas, async (req, res) => {
       asistencia: asistencia.rows,
     };
 
-    const actividadesAsistidas = actividadesAsistencia.rows.filter((r) => r.estado === 'presente').length;
-    const resumen = resumirTrayectoria(datos);
-    resumen.actividades_registradas = actividadesAsistencia.rows.length;
-    resumen.actividades_asistidas = actividadesAsistidas;
+    const resumen = resumirExpediente({
+      inscripciones: datos.membresias,
+      postulaciones: datos.postulaciones,
+      asistencia_por_club: datos.asistencia,
+      actividades_asistencia: actividadesAsistencia.rows,
+    });
 
     res.json({
       alumno: perfilResult.rows[0],

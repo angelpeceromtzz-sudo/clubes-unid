@@ -33,6 +33,7 @@
     "migrate-reconocimientos-ocultar.sql",
     "migrate-insignias-catalogo.sql",
     "migrate-insignias-unicas.sql",
+    "migrate-chat-club-reacciones.sql",
     "migrate-usuarios-cuatrimestre.sql"
   ]
 }

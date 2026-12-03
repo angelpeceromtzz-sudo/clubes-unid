@@ -5,28 +5,22 @@ import {useActividadRecurso} from '../../hooks/useActividadRecurso';
 import {useLicenciaturas} from '../../hooks/useLicenciaturas';
 import {actividadService} from '../../services/actividad.service';
 import {VistaPreviaActividad} from './VistaPreviaActividad';
-import {EstadoActividad} from './ActividadUI';
 import {AccionesRevisionActividad,FormularioOpcionAporte} from './EditoresActividad';
 import {GestorFotosActividad} from './GestorFotosActividad';
-import {GaleriaSocialActividad} from './GaleriaSocialActividad';
 
 import {TrasladoActividad} from './GestionCatalogoExtra';
 import {BotonAccion} from '../ui/BotonAccion';
 import {Spinner} from '../ui/Spinner';
 import {PaseListaActividad} from './PaseListaActividad';
-import {ResumenRegistroMisiones} from './RegistroMisiones';
 import {GestionCartasTrineo} from './GestionCartasTrineo';
-import {ResumenCartaTrineo} from './CartaTrineo';
-import { ResumenCamisaTrineo } from './ResumenCamisaTrineo';
-import { AsignarCartaRegistro } from './AsignarCartaRegistro';
+import {ListaParticipantesActividad} from './ListaParticipantesActividad';
 
 export function OperacionEdicionActividad({ actividad, edicion, puedeAprobar, puedeAprobarEdicion=puedeAprobar, puedePublicar=false, puedeBorrar=false, operarRevision, pendienteRevision, seccion = 'todo' }) {
   const { usuario } = useAutenticacion();
   const { datos, cargando, error, recargar } = useActividadRecurso('/gestion/ediciones/' + edicion.id_edicion, usuario.id_usuario || usuario.id);
   const cartasGestion = useActividadRecurso(edicion.plantilla === 'trineo' ? '/gestion/ediciones/' + edicion.id_edicion + '/cartas' : null, usuario.id_usuario || usuario.id, 30000);
-  const { tema, inputCls, labelCls } = useTheme();
+  const { tema } = useTheme();
   const { licenciaturas } = useLicenciaturas();
-  const [busqueda, setBusqueda] = useState('');
   const [opcionEditada, setOpcionEditada] = useState(null);
   const [verPublicada,setVerPublicada]=useState(false);
   const [secciones,setSecciones]=useState({inscripciones:seccion==='participantes',aportes:seccion==='aportaciones',participantes:seccion==='participantes' || seccion==='todo',fotos:seccion==='fotografias',asistencia:seccion==='asistencia'});
@@ -45,9 +39,6 @@ export function OperacionEdicionActividad({ actividad, edicion, puedeAprobar, pu
   if (cargando) return <Spinner />;
   if (error) return <div role="alert"><p>{error}</p><BotonAccion onClick={recargar}>Volver a intentar</BotonAccion></div>;
   const registrosConAportaciones = datos.registros.filter((registro) => registro.aportaciones.some((aporte) => !aporte.es_regalo_carta));
-  const vigentes = datos.registros.filter((registro) => registro.estado === 'confirmado');
-  const tallas = vigentes.reduce((resultado, registro) => { const talla = registro.respuestas?.talla || registro.pedido?.lineas?.find((linea) => linea.talla)?.talla; if (talla) resultado[talla] = (resultado[talla] || 0) + 1; return resultado; }, {});
-  const registros = datos.registros.filter((registro) => [registro.nombre_completo,registro.matricula,registro.correo,registro.folio].filter(Boolean).join(' ').toLowerCase().includes(busqueda.toLowerCase()));
   const editarCatalogo = datos.edicion.estado !== 'archivada' && (datos.edicion.estado !== 'publicada' || puedePublicar || puedeAprobar) && (puedePublicar || (datos.edicion.estado !== 'pendiente' && datos.edicion.estado_propuesta !== 'pendiente'));
   const version=verPublicada ? datos.edicion : {...datos.edicion,...datos.edicion.propuesta};
   const contexto=actividad;
@@ -64,19 +55,19 @@ export function OperacionEdicionActividad({ actividad, edicion, puedeAprobar, pu
         {datos.catalogo.map((opcion) => <div className="space-y-2 border-b border-slate-500/20 pb-4" key={opcion.id_opcion}><p className="font-semibold">{opcion.nombre} · mínimo {Number(opcion.cantidad_minima)} {opcion.unidad} · {opcion.activa ? 'Disponible' : 'Retirada'}</p><p className={'text-sm ' + tema.subtitle}>{opcion.descripcion}</p>{editarCatalogo && <div className="flex flex-wrap gap-3"><BotonAccion variant="outline" size="sm" onClick={() => setOpcionEditada(opcion)}>Editar opción</BotonAccion><BotonAccion variant="outline" size="sm" onClick={() => operar(() => actividadService.guardarOpcion(edicion.id_edicion, opcion.id_opcion, { activa: !opcion.activa }))}>{opcion.activa ? 'Retirar del catálogo' : 'Volver a ofrecer'}</BotonAccion></div>}</div>)}
         {editarCatalogo && <FormularioOpcionAporte key={opcionEditada?.id_opcion || 'nueva'} idEdicion={edicion.id_edicion} opcion={opcionEditada} onCancelar={opcionEditada ? () => setOpcionEditada(null) : undefined} onGuardado={() => { setOpcionEditada(null); recargar(); }} />}
       </div></details>}
-       {visible('participantes') && datos.edicion.requiere_registro && <details open={secciones.participantes} onToggle={alternar("participantes")} className="rounded-xl border border-slate-400/25 p-4"><summary className="cursor-pointer font-bold">Lista de participantes y tallas de camisa</summary><div className="space-y-4 pt-5"><h3 className="text-xl font-bold">Lista de participantes</h3><p>{vigentes.length} inscripciones confirmadas · {datos.registros.filter((registro) => registro.estado === 'pendiente_completar').length} pendientes de completar</p><section aria-label="Conteo de tallas de camisa" className="space-y-2"><h4 className="text-sm font-bold">Conteo de tallas de camisa</h4><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{Object.entries(tallas).length ? Object.entries(tallas).map(([talla, total]) => <div key={talla} className="rounded-lg border border-slate-400/25 bg-slate-400/5 px-3 py-2"><span className={'block text-xs ' + tema.subtitle}>Talla {talla}</span><strong className="text-lg">{total}</strong><span className={'ml-1 text-xs ' + tema.subtitle}>{total === 1 ? 'participante' : 'participantes'}</span></div>) : <p className={'text-sm ' + tema.subtitle}>No hay tallas registradas.</p>}</div></section>
-        <label className={labelCls}>Buscar participante<input className={inputCls} value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} placeholder="Nombre o matrícula" /></label>
-        {!registros.length && <p className={tema.subtitle}>No hay participantes para mostrar.</p>}
-        <div className="space-y-4">{registros.map((registro) => <article key={registro.id_registro} className="space-y-3 border-b border-slate-500/20 pb-5"><h4 className="font-bold">{registro.nombre_completo} · {registro.tipo_participante==='invitado' ? 'Invitado' : registro.matricula}</h4><EstadoActividad estado={registro.estado} />
-           {registro.misiones_snapshot ? <ResumenRegistroMisiones registro={registro} edicion={datos.edicion} licenciaturas={licenciaturas} mostrarAportaciones={false} /> : <dl className="grid gap-2 sm:grid-cols-2">{registro.formulario_snapshot.map((campo) => <div key={campo.clave}><dt className={'text-xs ' + tema.subtitle}>{campo.etiqueta}</dt><dd className="text-sm">{campo.tipo === 'licenciatura' ? licenciaturas.find((item) => item.id_licenciatura === Number(registro.respuestas[campo.clave]))?.nombre || 'Sin especificar' : registro.respuestas[campo.clave] ?? 'Sin especificar'}</dd></div>)}</dl>}
-           <ResumenCartaTrineo carta={registro.carta} onRecibir={registro.estado === 'confirmado' ? () => operar(() => actividadService.recibirRegaloCarta(registro.carta.id_reserva)) : undefined} />
-           {datos.edicion.plantilla === 'trineo' && registro.estado !== 'cancelado' && <AsignarCartaRegistro key={registro.id_registro + ':' + (registro.carta?.id_carta || 'sin')} idEdicion={datos.edicion.id_edicion} registro={registro} cartas={cartasGestion.datos?.cartas || []} cartasCargando={cartasGestion.cargando} errorCartas={cartasGestion.error} recargarCartas={cartasGestion.recargar} editable={cartasGestion.datos?.editable !== false} onGuardado={recargar} />}
-           <ResumenCamisaTrineo pedido={registro.pedido} campo={datos.edicion.campos_registro.find((campo) => campo.clave === 'talla')} mostrarImagen={false} />
-          {datos.edicion.plantilla === 'trineo' && !registro.carta && <p className="text-sm text-amber-700 dark:text-amber-300">Registro anterior sin carta vinculada.</p>}
-          {registro.historial_cartas?.length > 0 && <details><summary className="cursor-pointer text-sm">Historial de cartas liberadas</summary><div className="space-y-3 pt-3">{registro.historial_cartas.map((carta) => <ResumenCartaTrineo key={carta.id_reserva} carta={carta} />)}</div></details>}
-          {registro.aportaciones.filter((aporte) => !aporte.es_regalo_carta).map((aporte) => <div key={aporte.id_aportacion} className="flex flex-wrap items-center gap-3 text-sm"><span>{aporte.nombre}: {Number(aporte.cantidad)} {aporte.unidad} · {aporte.estado}</span>{aporte.estado === 'comprometida' && registro.estado === 'confirmado' && <BotonAccion size="sm" variant="outline" onClick={() => operar(() => actividadService.recibirAportacion(aporte.id_aportacion))}>Confirmar recepción de aportación</BotonAccion>}</div>)}
-        </article>)}</div>
-      </div></details>}
+        {visible('participantes') && datos.edicion.requiere_registro && <details open={secciones.participantes} onToggle={alternar("participantes")} className="rounded-xl border border-slate-400/25 p-4"><summary className="cursor-pointer font-bold">Lista de participantes y tallas de camisa</summary><div className="pt-5"><ListaParticipantesActividad
+          key={edicion.id_edicion}
+          registros={datos.registros}
+          edicion={datos.edicion}
+          licenciaturas={licenciaturas}
+          cartas={cartasGestion.datos?.cartas || []}
+          cartasCargando={cartasGestion.cargando}
+          errorCartas={cartasGestion.error}
+          recargarCartas={cartasGestion.recargar}
+          editableCartas={cartasGestion.datos?.editable !== false}
+          onOperar={operar}
+          onActualizar={recargar}
+        /></div></details>}
       {visible('fotografias') && <details open={secciones.fotos} onToggle={alternar("fotos")} className="rounded-xl border border-slate-400/25 p-4"><summary className="cursor-pointer font-bold">Fotografías · {datos.fotos.filter((foto)=>foto.estado==='pendiente').length} por revisar</summary><div className="pt-5"><GestorFotosActividad edicion={datos.edicion} fotos={datos.fotos} puedeAprobar={puedeAprobar} onActualizar={(texto) => { setMensaje(texto); recargar(); }} /></div></details>}
       {seccion==='participantes' && !datos.edicion.requiere_registro && <p className={tema.subtitle}>Esta edición no requiere inscripciones.</p>}
       {seccion==='aportaciones' && <section aria-label="Recepción de aportaciones" className="space-y-4">
