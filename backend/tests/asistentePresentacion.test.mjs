@@ -37,6 +37,30 @@ test('las fuentes de coordinación abren su panel y el expediente de un alumno',
   assert.equal(resultado.fuentes[0].url, '/campus/campeche/coordinacion/panel?seccion=expediente&usuario=15');
 });
 
+test('los roles estudiantiles con funciones especiales conservan enlace al expediente', () => {
+  for (const id_rol of [2, 5, 6]) {
+    const usuario = { id_usuario: 18, nombre_completo: 'Ana López', id_rol };
+    const resultado = crearPresentacion({ tipo: 'usuarios', rows: [usuario], rol: 4 });
+    assert.equal(resultado.fuentes[0].url, '/rectoria/panel?seccion=expediente&usuario=18');
+  }
+});
+
+test('el expediente con más registros muestra su fuente y permite preguntas de seguimiento', () => {
+  const row = { id_usuario: 18, nombre_completo: 'Ana López', id_rol: 6, total_registros: 14, total_empates: 1 };
+  const resultado = crearPresentacion({ tipo: 'expediente_ranking', rows: [row], rol: 7 });
+  assert.equal(resultado.visualizacion.elementos[0].valor, 14);
+  assert.equal(resultado.contexto.id, 18);
+  assert.equal(resultado.fuentes[0].url, '/campus/campeche/coordinacion/panel?seccion=expediente&usuario=18');
+});
+
+test('la comparación de estudiantes por clubes enlaza el expediente ganador', () => {
+  const row = { id_usuario: 18, nombre_completo: 'Ana López', id_rol: 2, clubes_participados: 3, total_empates: 1 };
+  const resultado = crearPresentacion({ tipo: 'clubes_alumnos_ranking', rows: [row], rol: 7 });
+  assert.equal(resultado.visualizacion.elementos[0].valor, 3);
+  assert.equal(resultado.contexto.id, 18);
+  assert.equal(resultado.fuentes[0].url, '/campus/campeche/coordinacion/panel?seccion=expediente&usuario=18');
+});
+
 test('el seguimiento usa el identificador anterior salvo que se nombre otra entidad', () => {
   const contexto = { tipo: 'clubes', id: 7, nombre: 'Club de Ajedrez' };
   assert.equal(usarContextoPrevio('¿Y cuántos tiene?', contexto, { tipo: 'clubes', busqueda: '', usar_contexto: false }), true);
@@ -75,5 +99,5 @@ test('muestra un listado por rol sin expediente privado y conserva contexto si h
   const resultado = crearPresentacion({ tipo: 'roles_personas', rows, pregunta: '¿Quién es mural?', rol: 3 });
   assert.equal(resultado.visualizacion.elementos[0].nombre, 'Ana López');
   assert.equal(resultado.contexto.id, 18);
-  assert.equal(resultado.fuentes[0].url, '/admin/panel?seccion=usuarios');
+  assert.equal(resultado.fuentes[0].url, '/admin/panel?seccion=expediente&usuario=18');
 });

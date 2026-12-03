@@ -24,6 +24,8 @@ export function AsistenteFlotante() {
   const [mensajes, setMensajes] = useState([]);
   const [cargando, setCargando] = useState(false);
   const [expresion, setExpresion] = useState('saludo');
+  const [ratonEncima, setRatonEncima] = useState(false);
+  const [enfocado, setEnfocado] = useState(false);
   const [contexto, setContexto] = useState(null);
   const listaRef = useRef(null);
 
@@ -114,6 +116,6 @@ export function AsistenteFlotante() {
         <button type="submit" disabled={cargando || !pregunta.trim()} aria-label="Enviar pregunta a Uriel" className="rounded-lg bg-amber-400 px-3 text-[#0e162c] hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-amber-600 disabled:opacity-50"><Send size={18} /></button>
       </form>
     </section>}
-    <button type="button" onClick={() => setAbierto(valor => !valor)} aria-label={abierto ? 'Cerrar chat con Uriel' : 'Abrir chat con Uriel'} className="relative ml-auto flex h-16 w-16 items-center justify-center rounded-full border border-amber-300/50 bg-[#0e162c] shadow-lg shadow-slate-900/20 transition hover:scale-105 hover:bg-[#18223f] focus-visible:outline-2 focus-visible:outline-amber-400 dark:bg-amber-400 dark:hover:bg-amber-300"><UrielAvatar expresion={cargando ? 'pensando' : expresion} tamano="boton" /><span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-[#0e162c]" aria-hidden="true" /></button>
+    <button type="button" onClick={() => setAbierto(valor => !valor)} onMouseEnter={() => setRatonEncima(true)} onMouseLeave={() => setRatonEncima(false)} onFocus={() => setEnfocado(true)} onBlur={() => setEnfocado(false)} aria-label={abierto ? 'Cerrar chat con Uriel' : 'Abrir chat con Uriel'} className="relative ml-auto flex h-16 w-16 cursor-pointer items-center justify-center rounded-full border border-amber-300/50 bg-[#0e162c] shadow-lg shadow-slate-900/20 transition hover:scale-105 hover:bg-[#18223f] hover:ring-4 hover:ring-amber-400/30 active:scale-95 focus-visible:outline-2 focus-visible:outline-amber-400 dark:bg-amber-400 dark:hover:bg-amber-300"><UrielAvatar expresion={cargando ? 'pensando' : ratonEncima || enfocado ? 'feliz' : expresion} tamano="boton" /><span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-[#0e162c]" aria-hidden="true" /></button>
   </div>;
 }
