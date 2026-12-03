@@ -40,6 +40,7 @@ function cuerpoValido(sobrescribir = {}) {
     propuestas: [],
     telefono_contacto: '5551234567',
     id_licenciatura: 1,
+    cuatrimestre: 3,
     fecha_nacimiento: '2000-01-01',
     ...sobrescribir,
   };

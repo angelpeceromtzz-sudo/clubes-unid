@@ -2,11 +2,17 @@ import { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
 import { useConfirmacionPendiente } from './useConfirmacionPendiente';
 import { useAdminActionModal } from './useAdminActionModal';
+import { useAdminSecret } from '../contexts/AdminSecretContext';
 import { filtrarUsuarios } from '../utils/filtros';
 
 export function useAdminUsuarios(refetchClubes, setFeedback, setErrorFeedback) {
+  const { solicitarAdminSecret } = useAdminSecret();
   const [usuarios, setUsuarios] = useState([]);
+  const [totalUsuarios, setTotalUsuarios] = useState(0);
+  const [counts, setCounts] = useState({ alumnos: 0, conClub: 0 });
   const [cargando, setCargando] = useState(true);
+  const [cargandoMas, setCargandoMas] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const [asignando, setAsignando] = useState({});
   const [busqueda, setBusqueda] = useState('');
   const [filtroRol, setFiltroRol] = useState('');
@@ -24,12 +30,24 @@ export function useAdminUsuarios(refetchClubes, setFeedback, setErrorFeedback) {
   const { pendiente: pendienteConfirmacion, solicitar: solicitarConfirmacion, confirmar: confirmarPendienteBase, cancelar: cancelarPendiente } = useConfirmacionPendiente();
   const { modalAdmin, enviandoAdmin, errorAdmin, abrirModalAdmin, manejarAdminAction, cerrarModalAdmin } = useAdminActionModal();
 
+  const LIMITE = 50;
+
+  const cargarPagina = useCallback(async (offsetToLoad, append, q, rol) => {
+    const res = await api.getUsuarios({ q, rol, limit: LIMITE, offset: offsetToLoad });
+    const items = Array.isArray(res) ? res : (res.items || []);
+    const total = Array.isArray(res) ? items.length : (res.total ?? items.length);
+    setUsuarios((prev) => (append ? [...prev, ...items] : items));
+    setTotalUsuarios(total);
+    if (!Array.isArray(res) && res.counts) setCounts(res.counts);
+    setHasMore(offsetToLoad + items.length < total);
+  }, []);
+
   useEffect(() => {
-    api.getUsuarios()
-      .then(setUsuarios)
+    setCargando(true);
+    cargarPagina(0, false, busqueda, filtroRol)
       .catch(() => setUsuarios([]))
       .finally(() => setCargando(false));
-  }, []);
+  }, [busqueda, filtroRol, cargarPagina]);
 
   useEffect(() => {
     api.getUsuariosDesactivados()
@@ -38,21 +56,24 @@ export function useAdminUsuarios(refetchClubes, setFeedback, setErrorFeedback) {
       .finally(() => setCargandoDesactivados(false));
   }, []);
 
-  const totalAlumnos = usuarios.filter((u) => u.id_rol === 1).length;
-  const totalInscripciones = usuarios.filter((u) => u.nombre_club).length;
-  const usuariosFiltrados = filtrarUsuarios(usuarios, busqueda, filtroRol);
+  const totalAlumnos = counts.alumnos;
+  const totalInscripciones = counts.conClub;
+  const usuariosFiltrados = usuarios;
 
   const refetchUsuarios = useCallback(async () => {
     try {
-      const actualizados = await api.getUsuarios();
-      setUsuarios(actualizados);
+      await cargarPagina(0, false, busqueda, filtroRol);
     } catch {
       // silently fail on background refresh
     }
-  }, []);
+  }, [busqueda, filtroRol, cargarPagina]);
 
   const handleRoleChange = useCallback(async (userId, nuevoRolId) => {
-    const password = window.prompt('Ingresa la contraseña de administrador para cambiar el rol:');
+    const password = await solicitarAdminSecret({
+      titulo: 'Cambiar rol de usuario',
+      descripcion: 'Ingresa la contraseña de administrador para confirmar el cambio de rol.',
+      textoConfirmar: 'Cambiar rol',
+    });
     if (!password) return;
     try {
       await api.updateUserRol(userId, nuevoRolId, password);
@@ -62,7 +83,7 @@ export function useAdminUsuarios(refetchClubes, setFeedback, setErrorFeedback) {
     } catch (err) {
       setErrorFeedback(err.message);
     }
-  }, [setFeedback, setErrorFeedback]);
+  }, [setFeedback, setErrorFeedback, solicitarAdminSecret]);
 
   const handleRemoveFromClub = useCallback((userId) => {
     solicitarConfirmacion({ tipo: 'bajaAlumno', userId });
@@ -154,7 +175,11 @@ export function useAdminUsuarios(refetchClubes, setFeedback, setErrorFeedback) {
     }
     setEnviandoUsuario(true);
     try {
-      const password = window.prompt('Ingresa la contraseña de administrador para crear el usuario:');
+      const password = await solicitarAdminSecret({
+        titulo: 'Crear usuario',
+        descripcion: 'Ingresa la contraseña de administrador para confirmar la creación del usuario.',
+        textoConfirmar: 'Crear usuario',
+      });
       if (!password) {
         setEnviandoUsuario(false);
         return;
@@ -169,7 +194,7 @@ export function useAdminUsuarios(refetchClubes, setFeedback, setErrorFeedback) {
     } finally {
       setEnviandoUsuario(false);
     }
-  }, [formularioUsuario, setFeedback]);
+  }, [formularioUsuario, setFeedback, solicitarAdminSecret]);
 
   const confirmarPendiente = useCallback(async (password) => {
     const pendiente = pendienteConfirmacion;
@@ -224,8 +249,24 @@ export function useAdminUsuarios(refetchClubes, setFeedback, setErrorFeedback) {
     });
   }, [manejarAdminAction, setFeedback]);
 
+  const cargarMas = useCallback(async () => {
+    if (cargandoMas || !hasMore) return;
+    setCargandoMas(true);
+    try {
+      await cargarPagina(usuarios.length, true, busqueda, filtroRol);
+    } finally {
+      setCargandoMas(false);
+    }
+  }, [cargandoMas, hasMore, usuarios.length, busqueda, filtroRol, cargarPagina]);
+
   return {
     usuarios,
+    usuariosFiltrados,
+    cargando,
+    cargandoMas,
+    hasMore,
+    cargarMas,
+    totalUsuarios,
     loading: cargando,
     asignando,
     busqueda,

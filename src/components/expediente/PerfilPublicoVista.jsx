@@ -18,10 +18,6 @@ const ICONOS_REDES = {
     etiqueta: 'Instagram',
     ruta: 'M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 3.9 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zM12 0C8.7 0 8.3 0 7.1.1 2.7.3.3 2.7.1 7.1 0 8.3 0 8.7 0 12s0 3.7.1 4.9c.2 4.4 2.6 6.8 7 7 1.2.1 1.6.1 4.9.1s3.7 0 4.9-.1c4.4-.2 6.8-2.6 7-7 .1-1.2.1-1.6.1-4.9s0-3.7-.1-4.9c-.2-4.4-2.6-6.8-7-7C15.7 0 15.3 0 12 0zm0 5.8a6.2 6.2 0 100 12.4 6.2 6.2 0 000-12.4zM12 16a4 4 0 110-8 4 4 0 010 8zm6.4-11.8a1.4 1.4 0 100 2.9 1.4 1.4 0 000-2.9z',
   },
-  sitio_web_url: {
-    etiqueta: 'Sitio web',
-    ruta: 'M12 2a10 10 0 100 20 10 10 0 000-20zm0 2c.8 0 2 1.7 2.6 5H9.4C10 5.7 11.2 4 12 4zM4.3 9h3.1a16 16 0 000 6H4.3a8 8 0 010-6zM5.3 15h2.5c.2 1 .5 2 .9 3a8 8 0 01-3.4-3zm2.5-8H5.3a8 8 0 013.4-3c-.4 1-.7 2-.9 3zM12 20c-.8 0-2-1.7-2.6-5h5.2c-.6 3.3-1.8 5-2.6 5zm3.1-7H8.9a14 14 0 010-2h6.2a14 14 0 010 2zm.2 5.9c.4-1 .7-2 .9-3h2.5a8 8 0 01-3.4 3zm1.1-4.9a16 16 0 000-6h3.1a8 8 0 010 6z',
-  },
 };
 
 function urlInsignia(key) {
@@ -123,6 +119,12 @@ export function PerfilPublicoVista({ idUsuario, alEditar }) {
         <div className={`mt-3 flex flex-col items-center gap-2 text-sm ${textoSecundario}`}>
           {perfil.institutional_id && (
             <p>Matrícula: <span className={`font-semibold ${tema.title}`}>{perfil.institutional_id}</span></p>
+          )}
+          {Number(perfil.id_rol) === 1 && perfil.cuatrimestre && (
+            <p>Cuatrimestre: <span className={`font-semibold ${tema.title}`}>{perfil.cuatrimestre}°</span></p>
+          )}
+          {perfil.licenciatura && (
+            <p>Licenciatura: <span className={`font-semibold ${tema.title}`}>{perfil.licenciatura}</span></p>
           )}
           {perfil.correo_institucional && (
             <p className="inline-flex items-center gap-2 break-all">

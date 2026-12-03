@@ -68,10 +68,10 @@ export function ThemeProvider({ children }) {
   const thCls = modoOscuro ? 'text-slate-500' : 'text-slate-600';
   const tdCls = modoOscuro ? 'text-slate-400' : 'text-slate-600';
   const tdTitle = modoOscuro ? 'text-white' : 'text-slate-900';
-  const selectCls = `text-xs font-bold rounded-lg px-3 py-1.5 border cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-400/50 disabled:opacity-40 disabled:cursor-not-allowed ${
+  const selectCls = `box-border min-w-0 max-w-full text-xs font-bold rounded-lg px-3 py-1.5 border cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-400/50 disabled:opacity-40 disabled:cursor-not-allowed ${
     modoOscuro ? 'bg-[#18223f] border-slate-700 text-slate-200' : 'bg-slate-100 border-slate-300 text-slate-700'
   }`;
-  const inputCls = `w-full border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 ${
+  const inputCls = `box-border min-w-0 max-w-full w-full border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 ${
     modoOscuro ? 'bg-[#18223f] border-slate-700 text-white placeholder-slate-500' : 'bg-slate-100 border-slate-300 text-slate-900 placeholder-slate-400'
   }`;
   const labelCls = 'block text-xs font-bold uppercase tracking-widest text-slate-400 mb-1.5';

@@ -47,7 +47,8 @@ async function leerPreferencias(db, idUsuario) {
      ORDER BY creada_en DESC, id_propuesta DESC`,
     [idUsuario],
   )).rows;
-  return serializarPreferencias({ fila, categorias, actividades, motivaciones, propuestas });
+  const perfil = (await db.query('SELECT cuatrimestre FROM usuarios WHERE id_usuario = $1', [idUsuario])).rows[0] ?? null;
+  return serializarPreferencias({ fila, categorias, actividades, motivaciones, propuestas, cuatrimestre: perfil?.cuatrimestre ?? null });
 }
 
 async function respuestaPreferencias(db, idUsuario, extra = {}) {
@@ -77,9 +78,9 @@ async function guardarPerfilAcademicoOnboarding(client, idUsuario, datos) {
     throw new ErrorValidacion('La licenciatura seleccionada no está disponible');
   }
   await client.query(
-    `UPDATE usuarios SET id_licenciatura = $2, fecha_nacimiento = $3
+    `UPDATE usuarios SET id_licenciatura = $2, cuatrimestre = $3, fecha_nacimiento = $4
      WHERE id_usuario = $1`,
-    [idUsuario, datos.id_licenciatura, datos.fecha_nacimiento],
+    [idUsuario, datos.id_licenciatura, datos.cuatrimestre, datos.fecha_nacimiento],
   );
 }
 
@@ -293,7 +294,7 @@ router.get('/responsables', authenticate, requireRole(ROL_ADMIN, ROL_RECTORIA), 
     const result = await pool.query(
       `SELECT u.id_usuario, u.nombre_completo, u.correo_institucional, u.id_licenciatura,
               (SELECT l.nombre FROM cat_licenciaturas l WHERE l.id_licenciatura = u.id_licenciatura) AS licenciatura,
-              f.cuatrimestre, pu.telefono_contacto,
+              u.cuatrimestre, pu.telefono_contacto,
               (SELECT string_agg(ci.nombre, ', ' ORDER BY ci.nombre)
                FROM usuario_categorias_interes uci
                JOIN cat_categorias_interes ci ON ci.id_categoria_interes = uci.id_categoria_interes
@@ -308,13 +309,6 @@ router.get('/responsables', authenticate, requireRole(ROL_ADMIN, ROL_RECTORIA), 
                WHERE um.id_usuario = u.id_usuario) AS motivaciones
        FROM preferencias_usuario pu
        JOIN usuarios u ON u.id_usuario = pu.id_usuario
-       LEFT JOIN LATERAL (
-         SELECT f.cuatrimestre
-         FROM formularios f
-         WHERE f.id_alumno = u.id_usuario
-         ORDER BY f.fecha_envio DESC
-         LIMIT 1
-       ) f ON TRUE
        WHERE pu.disposicion_responsable = 'responsable'
        ORDER BY u.nombre_completo`,
     );

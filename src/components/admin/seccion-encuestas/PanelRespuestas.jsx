@@ -5,6 +5,7 @@
 // respuesta registrada.
 import { useEffect, useState } from 'react';
 import { useTheme } from '../../../contexts/ThemeContext';
+import { useAdminSecret } from '../../../contexts/AdminSecretContext';
 import { api } from '../../../services/api';
 import { encuestaService } from '../../../services/encuesta.service';
 import { Icono } from '../../ui/Icono';
@@ -28,6 +29,7 @@ function valorRespuesta(resp) {
 
 export function PanelRespuestas({ idEncuesta }) {
   const { tema, modoOscuro } = useTheme();
+  const { solicitarAdminSecret } = useAdminSecret();
   const [respuestas, setRespuestas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -49,7 +51,12 @@ export function PanelRespuestas({ idEncuesta }) {
     : respuestas;
 
   const eliminar = async (idRespuesta) => {
-    const password = window.prompt('Ingresa la contraseña de administrador para eliminar la respuesta:');
+    const password = await solicitarAdminSecret({
+      titulo: 'Eliminar respuesta',
+      descripcion: 'Ingresa la contraseña de administrador para confirmar la eliminación de la respuesta.',
+      textoConfirmar: 'Eliminar respuesta',
+      variante: 'danger',
+    });
     if (!password) return;
     setEliminando(idRespuesta);
     try {

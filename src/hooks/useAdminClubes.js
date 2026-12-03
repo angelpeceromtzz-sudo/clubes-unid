@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
 import { useConfirmacionPendiente } from './useConfirmacionPendiente';
+import { useAdminSecret } from '../contexts/AdminSecretContext';
 import { filtrarClubes } from '../utils/filtros';
 import { PARTICIPACION, CUPOS_CLUB } from '../constants/clubes';
 
 export function useAdminClubes(setFeedback, setErrorFeedback, currentUser) {
+  const { solicitarAdminSecret } = useAdminSecret();
   const [clubes, setClubes] = useState([]);
   const [busquedaClubes, setBusquedaClubes] = useState('');
   const [mostrarModalCrear, setMostrarModalCrear] = useState(false);
@@ -128,7 +130,11 @@ export function useAdminClubes(setFeedback, setErrorFeedback, currentUser) {
       solicitarConfirmacion({ tipo: 'editar', club: editandoClub });
       return;
     }
-    const password = window.prompt('Ingresa la contraseña de administrador para crear el club:');
+    const password = await solicitarAdminSecret({
+      titulo: 'Crear club',
+      descripcion: 'Ingresa la contraseña de administrador para confirmar la creación del club.',
+      textoConfirmar: 'Crear club',
+    });
     if (!password) {
       setEnviando(false);
       return;
@@ -155,7 +161,7 @@ export function useAdminClubes(setFeedback, setErrorFeedback, currentUser) {
     } finally {
       setEnviando(false);
     }
-  }, [formularioClub, editandoClub, solicitarConfirmacion, setFeedback]);
+  }, [formularioClub, editandoClub, solicitarConfirmacion, setFeedback, solicitarAdminSecret]);
 
   const manejarCambioFormularioClub = useCallback((e) => {
     const { name, value } = e.target;

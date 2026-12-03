@@ -12,7 +12,7 @@ const URL_VALIDA = 'https://ejemplo.test/logo.png';
 test('genera un texto plano completo y sin imágenes', () => {
   const { subject, text, html } = crearContenidoOtp({ codigo: CODIGO, minutos: 10, logoUrl: '' });
 
-  assert.equal(subject, 'Tu código de acceso a Clubs UNID');
+  assert.equal(subject, 'Código de acceso Clubs UNID');
   assert.match(text, /^Clubs UNID\nAcceso seguro/);
   assert.match(text, new RegExp(CODIGO));
   assert.match(text, /vence en 10 minutos/);

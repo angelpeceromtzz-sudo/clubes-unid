@@ -3,6 +3,7 @@ import { api, getSession, clearSession, actualizarUsuarioSesion } from '../servi
 import {
   iniciarSesionAlmacenada,
   revocarCuentaConfiableEnServidor,
+  renovarSesionConfiable,
 } from '../services/api-core';
 import { useInicializacionMsal } from '../hooks/useInicializacionMsal';
 import { errorRequiereNombreOtp } from '../utils/nombreOtp';
@@ -222,9 +223,33 @@ export function ProveedorAutenticacion({ children: hijos }) {
     }
   }, [despuesDeLogin]);
 
+  const iniciarSesionConfiable = useCallback(async () => {
+    try {
+      const data = await renovarSesionConfiable();
+      await aplicarDatosLogin(data);
+      return { ok: true, user: data.user };
+    } catch (err) {
+      return { ok: false, error: err?.message };
+    }
+  }, [aplicarDatosLogin]);
+
   const cerrarSesion = useCallback(async () => {
-    // La revocación captura la cuenta antes de borrarla; el fetch no se espera
-    // dentro del lock. Sesión y confianza se eliminan juntas.
+    try {
+      // Cerrar sesión termina la sesión actual, pero conserva la confianza
+      // explícita del navegador para permitir el siguiente acceso sin OTP.
+      await clearSession();
+    } finally {
+      limpiarEstadoSesion();
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith('msal.')) localStorage.removeItem(key);
+      }
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }, [limpiarEstadoSesion]);
+
+  const olvidarDispositivo = useCallback(async () => {
+    // La revocación captura la cuenta antes de borrar el secreto local. Así,
+    // un acceso posterior desde este navegador volverá a requerir OTP.
     revocarCuentaConfiableEnServidor().catch(() => {});
     try {
       await clearSession({ limpiarCuenta: true });
@@ -278,7 +303,8 @@ export function ProveedorAutenticacion({ children: hijos }) {
     <ContextoAutenticacion.Provider
       value={{
         usuario, authReady,
-        iniciarSesion, iniciarSesionMicrosoft, iniciarSesionOtp, cerrarSesion,
+        iniciarSesion, iniciarSesionMicrosoft, iniciarSesionOtp, iniciarSesionConfiable,
+        cerrarSesion, olvidarDispositivo,
         estaAutenticado, esAdmin, esCoordinacion, esAdminOCoordinacion,
         esResponsableClub, esLiderClub, esRectoria,
         esResponsableMural, puedeGestionarMural, puedeGestionarNoticias, puedeAprobarNoticias,

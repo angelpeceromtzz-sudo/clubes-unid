@@ -12,7 +12,7 @@ import { BotonNeo } from './BotonNeo';
 
 export function BarraNavegacion({
   menuAbierto, setMenuAbierto, onLogoClick,
-  user, onLoginClick, onLogout, onPanelClick,
+  user, onLoginClick, onLogout, onForgetDevice, onPanelClick,
   mostrarFiltros = true,
   mostrarNoticias = false,
   mostrarLogo = false,
@@ -119,6 +119,7 @@ export function BarraNavegacion({
               setMenuAbierto={setMenuAbierto}
               onPanelClick={onPanelClick}
               onLogout={onLogout}
+              onForgetDevice={onForgetDevice}
               onLoginClick={onLoginClick}
               onAyuda={() => setMostrarAyuda(true)}
               itemsNav={itemsNav}

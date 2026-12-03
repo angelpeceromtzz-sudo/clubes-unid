@@ -4,7 +4,7 @@ import { authenticate, requireRole } from '../middleware/auth.js';
 import { ROL_ALUMNO, ROL_ADMIN, ROL_RECTORIA, ROL_COORDINACION, ROL_RESPONSABLE_CLUB, ROL_RESPONSABLE_MURAL } from '../constants/roles.js';
 import { registrarHistorial } from '../lib/audit.js';
 import { ESTATUS_INSCRIPCION } from '../lib/estatusInscripcion.js';
-import { validarParamsEnteros } from '../lib/validarId.js';
+import { validarParamsEnteros, esIdEntero } from '../lib/validarId.js';
 
 const router = Router();
 
@@ -18,9 +18,10 @@ router.get('/:id/perfil', authenticate, async (req, res) => {
     const result = await pool.query(
       `SELECT u.id_usuario, u.nombre_completo, u.correo_institucional,
               u.institutional_id, u.id_rol, r.nombre_rol as rol,
-              u.id_licenciatura, u.fecha_nacimiento, u.biografia,
+              u.id_licenciatura, u.cuatrimestre, u.fecha_nacimiento, u.biografia,
               u.fecha_nacimiento_publica, u.telefono_celular, u.telefono_publico,
-              u.facebook_url, u.x_url, u.instagram_url, u.sitio_web_url, u.intereses_publicos
+              u.facebook_url, u.x_url, u.instagram_url, u.intereses_publicos,
+              (SELECT l.nombre FROM cat_licenciaturas l WHERE l.id_licenciatura = u.id_licenciatura) AS licenciatura
        FROM usuarios u
        JOIN cat_roles r ON r.id_rol = u.id_rol
        WHERE u.id_usuario = $1 AND u.deleted_at IS NULL`,
@@ -59,7 +60,7 @@ router.get('/:id/perfil', authenticate, async (req, res) => {
     ]);
 
     // Visitantes: solo lo que el usuario marcó como público o lo que siempre es
-    // público (correo, matrícula, biografía, enlaces y reconocimientos). Se filtra
+    // público (correo, matrícula, biografía, redes y reconocimientos). Se filtra
     // en servidor. El dueño ve además sus intereses, sea cual sea su visibilidad.
     const reconocimientos = esPropio
       ? reconocimientosRes.rows
@@ -75,7 +76,6 @@ router.get('/:id/perfil', authenticate, async (req, res) => {
       facebook_url: row.facebook_url,
       x_url: row.x_url,
       instagram_url: row.instagram_url,
-      sitio_web_url: row.sitio_web_url,
       reconocimientos,
       intereses: interesesRes.rows.map((r) => r.nombre),
       es_alumno: row.id_rol === ROL_ALUMNO,
@@ -90,6 +90,62 @@ router.get('/:id/perfil', authenticate, async (req, res) => {
 // se consultan por separado en GET /desactivados para su reactivación.
 router.get('/', authenticate, requireRole(ROL_ADMIN, ROL_RECTORIA, ROL_COORDINACION), async (req, res) => {
   try {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const rol = req.query.rol !== undefined && esIdEntero(req.query.rol) ? Number(req.query.rol) : null;
+    const limit = req.query.limit !== undefined && esIdEntero(req.query.limit) ? Math.min(Number(req.query.limit), 200) : null;
+    const offset = req.query.offset !== undefined && esIdEntero(req.query.offset) ? Number(req.query.offset) : 0;
+
+    const condiciones = ['u.deleted_at IS NULL'];
+    const params = [];
+    if (rol !== null) {
+      params.push(rol);
+      condiciones.push(`u.id_rol = $${params.length}`);
+    }
+    if (q) {
+      params.push(`%${q}%`);
+      condiciones.push(`(u.nombre_completo ILIKE $${params.length} OR u.correo_institucional ILIKE $${params.length} OR CAST(u.id_usuario AS TEXT) ILIKE $${params.length})`);
+    }
+
+    const where = condiciones.join(' AND ');
+
+    // Conteos globales (independientes de filtros) para el panel.
+    const conteos = await pool.query(
+      `SELECT
+         COUNT(*) FILTER (WHERE id_rol = 1)::int AS alumnos,
+         COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM inscripciones i WHERE i.id_usuario = usuarios.id_usuario AND i.id_estatus_inscripcion = 1))::int AS con_club
+       FROM usuarios
+       WHERE deleted_at IS NULL`,
+    );
+    const counts = {
+      alumnos: conteos.rows[0]?.alumnos ?? 0,
+      conClub: conteos.rows[0]?.con_club ?? 0,
+    };
+
+    // Sin paginación explícita se mantiene el comportamiento legacy (array).
+    if (limit === null && !q && rol === null && offset === 0 && req.query.limit === undefined && req.query.offset === undefined) {
+      const result = await pool.query(
+        `SELECT u.id_usuario, u.nombre_completo, u.correo_institucional,
+                u.id_rol, r.nombre_rol as rol,
+                i.id_inscripcion, c.nombre_club
+         FROM usuarios u
+         JOIN cat_roles r ON r.id_rol = u.id_rol
+         LEFT JOIN inscripciones i ON i.id_usuario = u.id_usuario AND i.id_estatus_inscripcion = 1
+         LEFT JOIN clubes_operativos c ON c.id_club = i.id_club
+         WHERE u.deleted_at IS NULL
+         ORDER BY u.id_usuario`
+      );
+      return res.json(result.rows);
+    }
+
+    const limitFinal = limit ?? 50;
+    params.push(limitFinal);
+    const limitParam = `$${params.length}`;
+    params.push(offset);
+    const offsetParam = `$${params.length}`;
+
+    const totalRes = await pool.query(`SELECT COUNT(*)::int AS total FROM usuarios u WHERE ${where}`, params.slice(0, params.length - 2));
+    const total = totalRes.rows[0]?.total ?? 0;
+
     const result = await pool.query(
       `SELECT u.id_usuario, u.nombre_completo, u.correo_institucional,
               u.id_rol, r.nombre_rol as rol,
@@ -98,10 +154,13 @@ router.get('/', authenticate, requireRole(ROL_ADMIN, ROL_RECTORIA, ROL_COORDINAC
        JOIN cat_roles r ON r.id_rol = u.id_rol
        LEFT JOIN inscripciones i ON i.id_usuario = u.id_usuario AND i.id_estatus_inscripcion = 1
        LEFT JOIN clubes_operativos c ON c.id_club = i.id_club
-       WHERE u.deleted_at IS NULL
-       ORDER BY u.id_usuario`
+       WHERE ${where}
+       ORDER BY u.id_usuario
+       LIMIT ${limitParam} OFFSET ${offsetParam}`,
+      params,
     );
-    res.json(result.rows);
+
+    res.json({ items: result.rows, total, counts, limit: limitFinal, offset });
   } catch (err) {
     console.error('Error al listar usuarios:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
@@ -135,8 +194,13 @@ router.put('/:id/rol', authenticate, requireRole(ROL_ADMIN, ROL_COORDINACION), a
     const { id } = req.params;
     const { id_rol, password } = req.body;
 
-    if (![ROL_ALUMNO, ROL_RESPONSABLE_CLUB, ROL_RECTORIA, ROL_RESPONSABLE_MURAL, ROL_COORDINACION].includes(id_rol)) {
+    const rolesPermitidos = [ROL_ALUMNO, ROL_RESPONSABLE_CLUB, ROL_RECTORIA, ROL_RESPONSABLE_MURAL, ROL_COORDINACION];
+    if (req.user.id_rol === ROL_ADMIN) rolesPermitidos.push(ROL_ADMIN);
+    if (!rolesPermitidos.includes(id_rol)) {
       return res.status(400).json({ error: 'Rol inválido' });
+    }
+    if (id_rol === ROL_ADMIN && req.user.id_rol !== ROL_ADMIN) {
+      return res.status(403).json({ error: 'Solo un administrador puede asignar el rol de administrador' });
     }
 
     const ADMIN_SECRET = process.env.ADMIN_SECRET;

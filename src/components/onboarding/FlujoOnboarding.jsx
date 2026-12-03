@@ -29,6 +29,7 @@ import {
   pasoEsValido,
   respuestasIniciales,
 } from '../../utils/onboardingReglas';
+import { validarFechaNacimientoNuevoUsuario, validarTelefono } from '../../utils/validacionRegistro';
 
 const MENSAJE_GUARDADO = 'No se pudieron guardar tus preferencias. Tus respuestas se conservan; puedes intentarlo de nuevo.';
 const MENSAJE_CATALOGO = 'No pudimos cargar las opciones del onboarding.';
@@ -70,6 +71,8 @@ export function FlujoOnboarding({ onCompletar }) {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [errorPropuestaTexto, setErrorPropuestaTexto] = useState('');
+  const [errorFechaNacimiento, setErrorFechaNacimiento] = useState('');
+  const [errorTelefono, setErrorTelefono] = useState('');
   const [haComenzado, setHaComenzado] = useState(() => Boolean(borradorInicial));
   const [resumen, setResumen] = useState(null);
   const enCurso = useRef(false);
@@ -113,6 +116,8 @@ export function FlujoOnboarding({ onCompletar }) {
     setAviso('');
     setError('');
     setErrorPropuestaTexto('');
+    setErrorFechaNacimiento('');
+    setErrorTelefono('');
     setPaso(siguiente);
   }
 
@@ -167,12 +172,28 @@ export function FlujoOnboarding({ onCompletar }) {
         return;
       }
     }
+    if (paso === 6) {
+      const mensajeFecha = validarFechaNacimientoNuevoUsuario(respuestas.fechaNacimiento);
+      if (mensajeFecha) {
+        setErrorFechaNacimiento(mensajeFecha);
+        setAviso(mensajeFecha);
+        return;
+      }
+    }
+    if (paso === 8) {
+      const mensajeTelefono = validarTelefono(respuestas.telefono, { requerido: true });
+      if (mensajeTelefono) {
+        setErrorTelefono(mensajeTelefono);
+        setAviso(mensajeTelefono);
+        return;
+      }
+    }
     if (!pasoEsValido(paso, respuestas)) {
       if (paso === 1) setAviso('Selecciona al menos una categoría para continuar.');
       else if (paso === 2) setAviso('Selecciona al menos una actividad o propón una nueva.');
       else if (paso === 3) setAviso('Selecciona al menos una motivación para continuar.');
       else if (paso === 4) setAviso('Selecciona una opción para continuar.');
-      else if (paso === 5) setAviso('Selecciona tu licenciatura para continuar.');
+      else if (paso === 5) setAviso('Selecciona tu licenciatura y tu cuatrimestre para continuar.');
       else if (paso === 6) setAviso('Indica tu fecha de nacimiento para continuar.');
       else if (paso === 7) setAviso('Indica tu disposición para continuar.');
       else if (paso === 8) setAviso('Escribe un número de teléfono de 10 dígitos.');
@@ -293,13 +314,20 @@ export function FlujoOnboarding({ onCompletar }) {
       <PasoLicenciatura
         valor={respuestas.licenciatura}
         onCambiar={(valor) => setRespuestas((actual) => ({ ...actual, licenciatura: valor }))}
+        cuatrimestre={respuestas.cuatrimestre}
+        onCambiarCuatrimestre={(valor) => setRespuestas((actual) => ({ ...actual, cuatrimestre: valor }))}
       />
     );
   } else if (paso === 6) {
     contenido = (
       <PasoFechaNacimiento
         valor={respuestas.fechaNacimiento}
-        onCambiar={(valor) => setRespuestas((actual) => ({ ...actual, fechaNacimiento: valor }))}
+        error={errorFechaNacimiento}
+        onCambiar={(valor) => {
+          setRespuestas((actual) => ({ ...actual, fechaNacimiento: valor }));
+          if (errorFechaNacimiento) setErrorFechaNacimiento('');
+          if (aviso) setAviso('');
+        }}
       />
     );
   } else if (paso === 7) {
@@ -313,7 +341,13 @@ export function FlujoOnboarding({ onCompletar }) {
     contenido = (
       <PasoTelefono
         valor={respuestas.telefono}
-        onCambiar={(valor) => setRespuestas((actual) => ({ ...actual, telefono: valor }))}
+        error={errorTelefono}
+        requerido
+        onCambiar={(valor) => {
+          setRespuestas((actual) => ({ ...actual, telefono: valor }));
+          if (errorTelefono) setErrorTelefono('');
+          if (aviso) setAviso('');
+        }}
       />
     );
   } else if (paso === 9) {

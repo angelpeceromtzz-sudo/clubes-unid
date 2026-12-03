@@ -49,6 +49,18 @@ function Bloque({ titulo, descripcion, children }) {
   );
 }
 
+function cuatrimestresEnClub(m) {
+  if (!m?.fecha_inscripcion) return '—';
+  const inicio = new Date(m.fecha_inscripcion);
+  const fin = m.fecha_baja ? new Date(m.fecha_baja) : new Date();
+  const ms = fin.getTime() - inicio.getTime();
+  if (isNaN(ms) || ms < 0) return '—';
+  const meses = (fin.getFullYear() - inicio.getFullYear()) * 12 + (fin.getMonth() - inicio.getMonth()) + (fin.getDate() >= inicio.getDate() ? 1 : 0);
+  const cuatris = meses / 4;
+  if (cuatris < 1) return `${Math.max(1, meses)} mes(es)`;
+  return `${cuatris.toFixed(1)} cuatrimestre(s)`;
+}
+
 function VistaDetalle({ expediente, onVolver }) {
   const { modoOscuro } = useTheme();
   const { alumno, resumen, membresias, postulaciones, asistencia_por_club, sesiones, actividades_asistencia, reconocimientos = [] } = expediente;
@@ -111,23 +123,21 @@ function VistaDetalle({ expediente, onVolver }) {
         />
       </Bloque>
 
-      <Bloque titulo="Membresías en clubes" descripcion="Clubes en los que ha sido o es miembro, con estatus y fechas.">
+      <Bloque titulo="Membresías en clubes" descripcion="Clubes en los que ha sido miembro oficial y tiempo que estuvo en cada uno.">
         <table className="w-full text-sm">
           <thead>
             <tr className={`border-b ${modoOscuro ? 'border-slate-700/50' : 'border-slate-200'}`}>
-              <Th>Club</Th><Th>Estatus</Th><Th>Ingreso</Th><Th>Baja</Th>
+              <Th>Club</Th><Th>Tiempo en el club</Th>
             </tr>
           </thead>
           <tbody>
             {membresiasOrdenadas.length === 0 && (
-              <tr><td colSpan={4} className="text-center py-6 text-slate-500">Sin membresías registradas</td></tr>
+              <tr><td colSpan={2} className="text-center py-6 text-slate-500">Sin membresías registradas</td></tr>
             )}
             {membresiasOrdenadas.map(m => (
-              <tr key={m.id_inscripcion} className={m.estatus === 'activo' ? `border-b ${modoOscuro ? 'border-slate-800/50 bg-emerald-500/5' : 'border-slate-100 bg-emerald-50'} transition-colors` : filaCls}>
+              <tr key={m.id_inscripcion} className={filaCls}>
                 <Td className="font-medium">{m.nombre_club}</Td>
-                <Td><Badge texto={m.estatus} color={m.estatus === 'activo' ? 'emerald' : 'slate'} /></Td>
-                <Td>{fechaCorta(m.fecha_inscripcion)}</Td>
-                <Td>{m.fecha_baja ? fechaCorta(m.fecha_baja) : '—'}</Td>
+                <Td>{cuatrimestresEnClub(m)}</Td>
               </tr>
             ))}
           </tbody>
@@ -216,12 +226,12 @@ function VistaDetalle({ expediente, onVolver }) {
         <table className="w-full text-sm">
           <thead>
             <tr className={`border-b ${modoOscuro ? 'border-slate-700/50' : 'border-slate-200'}`}>
-              <Th>Actividad</Th><Th>Edición</Th><Th>Fecha</Th><Th>Estado</Th><Th>Origen</Th>
+              <Th>Actividad</Th><Th>Edición</Th><Th>Fecha</Th><Th>Estado</Th>
             </tr>
           </thead>
           <tbody>
             {(actividades_asistencia || []).length === 0 && (
-              <tr><td colSpan={5} className="text-center py-6 text-slate-500">Sin asistencias a actividades</td></tr>
+              <tr><td colSpan={4} className="text-center py-6 text-slate-500">Sin asistencias a actividades</td></tr>
             )}
             {(actividades_asistencia || []).map(a => (
               <tr key={a.id_registro} className={filaCls}>
@@ -231,7 +241,6 @@ function VistaDetalle({ expediente, onVolver }) {
                 <Td>
                   <Badge texto={a.estado} color={a.estado === 'presente' ? 'emerald' : 'red'} />
                 </Td>
-                <Td>{a.origen}</Td>
               </tr>
             ))}
           </tbody>
@@ -302,7 +311,7 @@ export function SeccionExpediente() {
             onChange={e => cambiarFiltro({ id_licenciatura: e.target.value })}
             disabled={false}
             aria-label="Filtrar por licenciatura"
-            className={`w-full sm:w-72 px-1.5 py-0.5 rounded-lg border text-xs outline-none focus:ring-2 focus:ring-amber-400/50 ${selectCls}`}
+            className={`w-full sm:w-72 px-4 py-3 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-amber-400/50 ${selectCls}`}
           >
             <option value="">Todas las licenciaturas</option>
             <optgroup label="Escolarizadas">
@@ -332,7 +341,7 @@ export function SeccionExpediente() {
             value={d.filtros.orden || ''}
             onChange={e => cambiarFiltro({ orden: e.target.value })}
             aria-label="Ordenar resultados"
-            className={`w-full sm:w-48 px-1.5 py-0.5 rounded-lg border text-xs outline-none focus:ring-2 focus:ring-amber-400/50 ${selectCls}`}
+            className={`w-full sm:w-48 px-4 py-3 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-amber-400/50 ${selectCls}`}
           >
             <option value="">Nombre (A–Z)</option>
             <option value="registros_desc">Más registros primero</option>
@@ -361,9 +370,9 @@ export function SeccionExpediente() {
             <thead>
               <tr className={`border-b text-left ${modoOscuro ? 'border-slate-700/50' : 'border-slate-200'}`}>
                 <th className={`px-5 py-4 text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Nombre</th>
-                <th className={`px-5 py-4 text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Matrícula</th>
-                <th className={`px-5 py-4 text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Licenciatura</th>
                 <th className={`px-5 py-4 text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Correo</th>
+                <th className={`px-5 py-4 text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Licenciatura</th>
+                <th className={`px-5 py-4 text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Cuatrimestre</th>
                 <th className={`px-5 py-4 text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Registros</th>
                 <th className={`px-5 py-4 text-[10px] uppercase tracking-wider font-bold ${thCls}`}>Cuenta</th>
                 <th className={`px-5 py-4 text-[10px] uppercase tracking-wider font-bold ${thCls}`}></th>
@@ -373,9 +382,9 @@ export function SeccionExpediente() {
               {d.resultados.map(a => (
                 <tr key={a.id_usuario} className={`border-b transition-colors ${modoOscuro ? 'border-slate-800/50 hover:bg-slate-800/30' : 'border-slate-100 hover:bg-slate-50'}`}>
                   <td className={`px-5 py-4 font-medium ${tdTitle}`}>{formatearNombre(a.nombre_completo)}</td>
-                  <td className={`px-5 py-4 font-mono text-xs ${tdCls}`}>{a.matricula || a.institutional_id || '—'}</td>
-                  <td className={`px-5 py-4 ${tdCls}`}>{a.licenciatura || '—'}</td>
                   <td className={`px-5 py-4 ${tdCls}`}>{a.correo_institucional}</td>
+                  <td className={`px-5 py-4 ${tdCls}`}>{a.licenciatura || '—'}</td>
+                  <td className={`px-5 py-4 ${tdCls}`}>{a.cuatrimestre ?? '—'}</td>
                   <td className={`px-5 py-4 ${tdCls}`}>{a.total_registros ?? 0}</td>
                   <td className="px-5 py-4">{a.cuenta_desactivada ? <Badge texto="Desactivada" color="red" /> : <Badge texto="Activa" color="emerald" />}</td>
                   <td className="px-5 py-4">

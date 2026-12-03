@@ -179,6 +179,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     deleted_at TIMESTAMPTZ,
     last_login TIMESTAMPTZ,
     id_licenciatura INT REFERENCES cat_licenciaturas(id_licenciatura) ON DELETE SET NULL,
+    cuatrimestre INT CONSTRAINT chk_usuario_cuatrimestre CHECK (cuatrimestre IS NULL OR cuatrimestre BETWEEN 1 AND 9),
     fecha_nacimiento DATE,
     biografia VARCHAR(500),
     fecha_nacimiento_publica BOOLEAN NOT NULL DEFAULT FALSE,
@@ -193,9 +194,9 @@ CREATE TABLE IF NOT EXISTS usuarios (
     CONSTRAINT chk_usuarios_telefono_perfil CHECK (telefono_celular IS NULL OR (char_length(telefono_celular) <= 20 AND telefono_celular ~ '^\+?[0-9[:space:]().-]+$' AND char_length(regexp_replace(telefono_celular, '[^0-9]', '', 'g')) BETWEEN 7 AND 15)),
     CONSTRAINT chk_usuarios_perfil_visible CHECK ((NOT fecha_nacimiento_publica OR fecha_nacimiento IS NOT NULL) AND (NOT telefono_publico OR telefono_celular IS NOT NULL)),
     CONSTRAINT chk_usuarios_enlaces_perfil CHECK (
-      (facebook_url IS NULL OR lower(facebook_url) ~ '^https?://[^[:space:]]+$') AND
-      (x_url IS NULL OR lower(x_url) ~ '^https?://[^[:space:]]+$') AND
-      (instagram_url IS NULL OR lower(instagram_url) ~ '^https?://[^[:space:]]+$') AND
+      (facebook_url IS NULL OR lower(facebook_url) ~ '^https://www\.facebook\.com/[^[:space:]]*$') AND
+      (x_url IS NULL OR lower(x_url) ~ '^https://x\.com/[^[:space:]]*$') AND
+      (instagram_url IS NULL OR lower(instagram_url) ~ '^https://www\.instagram\.com/[^[:space:]]*$') AND
       (sitio_web_url IS NULL OR lower(sitio_web_url) ~ '^https?://[^[:space:]]+$')
     ),
     CONSTRAINT fk_usuario_rol FOREIGN KEY (id_rol) REFERENCES cat_roles(id_rol) ON DELETE RESTRICT

@@ -14,9 +14,15 @@ function ImagenInsignia({ item }) {
   const [error, setError] = useState(false);
   if (!item.insignia_key || error) return <span aria-hidden="true">🏅</span>;
 
+  const src = item.insignia_key.startsWith('http')
+    ? item.insignia_key
+    : (/\.[a-z0-9]+$/i.test(item.insignia_key)
+        ? (item.insignia_key.startsWith('/') ? item.insignia_key : `/images/insignias/${item.insignia_key}`)
+        : `/images/insignias/${item.insignia_key}.png`);
+
   return (
     <img
-      src={`/images/insignias/${item.insignia_key}.png`}
+      src={src}
       alt={`Insignia de ${item.actividad} ${item.anio}`}
       onError={() => setError(true)}
       className="h-12 w-12 shrink-0 object-contain"

@@ -10,6 +10,7 @@ import { authenticate, requireRole } from '../middleware/auth.js';
 import { generarSlugLibre } from '../lib/slug.js';
 import { limitadorEnvioEncuestas, limitadorLecturasPesadas } from '../lib/rateLimits.js';
 import { validarParamsEnteros } from '../lib/validarId.js';
+import { diagnosticarEnvio } from '../lib/envioDiagnostico.js';
 
 const router = Router();
 
@@ -235,7 +236,7 @@ router.get('/publico/:slug/resumen', limitadorLecturasPesadas, async (req, res) 
  * respuesta a la pregunta de tipo 'licenciatura'. Si la encuesta no tiene esa
  * pregunta, no hay forma de mandar un programa y la columna queda en NULL.
  */
-router.post('/publico/:slug', limiteEnvio, autenticarSiInstitucional, async (req, res) => {
+router.post('/publico/:slug', diagnosticarEnvio({ prefijo: '[ENCUESTA]', flujo: 'encuesta_respuesta' }), limiteEnvio, autenticarSiInstitucional, async (req, res) => {
   const { slug } = req.params;
   const { respuestas } = req.body;
 
@@ -248,10 +249,12 @@ router.post('/publico/:slug', limiteEnvio, autenticarSiInstitucional, async (req
     );
 
     if (encuesta.rows.length === 0 || encuesta.rows[0].estado === 'borrador') {
+      res.locals.registrarEnvio('rechazado', { motivo: 'encuesta_no_disponible' });
       return res.status(404).json({ error: 'Encuesta no encontrada' });
     }
     const e = encuesta.rows[0];
     if (e.estado === 'cerrada') {
+      res.locals.registrarEnvio('rechazado', { motivo: 'encuesta_cerrada' });
       return res.status(410).json({ error: 'Esta encuesta ya se cerró' });
     }
     const ventana = comprobarVigencia(e);
@@ -261,14 +264,17 @@ router.post('/publico/:slug', limiteEnvio, autenticarSiInstitucional, async (req
     // `ventana.error`: preguntar por .error sobre null tiraba el TypeError y el
     // enlace público devolvía 500 en vez de servir la encuesta.
     if (ventana) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'fuera_de_ventana', id_encuesta: e.id_encuesta });
       return res.status(ventana.codigo).json({ error: ventana.error });
     }
 
     if (!Array.isArray(respuestas)) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'respuestas_no_lista', id_encuesta: e.id_encuesta });
       return res.status(400).json({ error: 'Las respuestas deben ser una lista' });
     }
 
     if (respuestas.length > MAX_PREGUNTAS_POR_ENCUESTA) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'demasiadas_respuestas', id_encuesta: e.id_encuesta, total: respuestas.length });
       return res.status(400).json({ error: 'Demasiadas respuestas en un solo envío' });
     }
 
@@ -278,6 +284,7 @@ router.post('/publico/:slug', limiteEnvio, autenticarSiInstitucional, async (req
 
     const validado = validarRespuestas(respuestas, definiciones);
     if (validado.error) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'respuesta_invalida', id_encuesta: e.id_encuesta, total: respuestas.length });
       return res.status(400).json({ error: validado.error });
     }
 
@@ -287,6 +294,7 @@ router.post('/publico/:slug', limiteEnvio, autenticarSiInstitucional, async (req
     // pregunta de licenciatura) tiene que poder pasar sin problema.
     const idLicenciatura = await validarLicenciatura(validado.idLicenciatura);
     if (idLicenciatura.error) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'licenciatura_invalida', id_encuesta: e.id_encuesta });
       return res.status(400).json({ error: idLicenciatura.error });
     }
 
@@ -304,11 +312,13 @@ router.post('/publico/:slug', limiteEnvio, autenticarSiInstitucional, async (req
       );
       if (!bloqueada.rows.length) {
         await client.query('ROLLBACK');
+        res.locals.registrarEnvio('rechazado', { motivo: 'encuesta_no_disponible', id_encuesta: e.id_encuesta });
         return res.status(404).json({ error: 'Encuesta no encontrada' });
       }
       const modoPrivacidad = bloqueada.rows[0].tipo_privacidad;
       if (modoPrivacidad === 'institucional' && !req.user) {
         await client.query('ROLLBACK');
+        res.locals.registrarEnvio('rechazado', { motivo: 'requiere_sesion', id_encuesta: e.id_encuesta });
         return res.status(401).json({ error: 'Inicia sesión con tu cuenta institucional para responder.' });
       }
 
@@ -349,10 +359,16 @@ router.post('/publico/:slug', limiteEnvio, autenticarSiInstitucional, async (req
 
       await client.query('COMMIT');
 
+      res.locals.registrarEnvio('guardado', {
+        id_encuesta: e.id_encuesta,
+        id_respuesta: idRespuesta,
+        total: respuestas.length,
+      });
       res.status(201).json({ message: 'Respuestas enviadas' });
     } catch (err) {
       await client.query('ROLLBACK');
       if (err.code === '23505' && err.constraint === 'uq_respuesta_encuesta_usuario') {
+        res.locals.registrarEnvio('rechazado', { motivo: 'duplicado', id_encuesta: e.id_encuesta });
         return res.status(409).json({ error: 'Ya enviaste una respuesta a esta encuesta institucional.' });
       }
       throw err;
@@ -360,6 +376,7 @@ router.post('/publico/:slug', limiteEnvio, autenticarSiInstitucional, async (req
       client.release();
     }
   } catch (err) {
+    res.locals.registrarEnvio('fallido', err.code ? { codigo_sql: err.code } : {});
     console.error('Error al guardar respuestas:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
   }

@@ -217,6 +217,7 @@ router.get('/buscar', limitadorLecturasPesadas, async (req, res) => {
         (SELECT f.matricula FROM formularios f
           WHERE f.id_alumno = u.id_usuario
           ORDER BY f.fecha_envio DESC LIMIT 1) AS matricula,
+        u.cuatrimestre,
         (SELECT f.id_licenciatura FROM formularios f
           WHERE f.id_alumno = u.id_usuario
           ORDER BY f.fecha_envio DESC LIMIT 1) AS id_licenciatura,
@@ -251,7 +252,7 @@ router.get('/:id', limitadorLecturasPesadas, async (req, res) => {
     const perfilResult = await pool.query(`
       SELECT u.id_usuario, u.nombre_completo, u.correo_institucional, u.institutional_id,
         u.fecha_registro, u.last_login, u.fecha_nacimiento, (u.deleted_at IS NOT NULL) AS cuenta_desactivada,
-        f.matricula, f.cuatrimestre, l.nombre AS licenciatura
+        f.matricula, u.cuatrimestre, l.nombre AS licenciatura
       FROM usuarios u
       LEFT JOIN LATERAL (
         SELECT matricula, cuatrimestre, id_licenciatura

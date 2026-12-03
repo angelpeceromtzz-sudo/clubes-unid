@@ -9,6 +9,7 @@ import { ProveedorNotificacion } from './contexts/NotificationContext';
 import { ProveedorNoticias } from './contexts/NoticiasContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { PanelNavProvider } from './contexts/PanelNavContext';
+import { AdminSecretProvider } from './contexts/AdminSecretContext';
 import App from './App.jsx';
 
 // Evita que cualquier imagen pueda arrastrarse de forma nativa en el navegador.
@@ -33,7 +34,9 @@ createRoot(document.getElementById('root')).render(
             <ProveedorNoticias>
               <ThemeProvider>
                 <PanelNavProvider>
-                  <App />
+                  <AdminSecretProvider>
+                    <App />
+                  </AdminSecretProvider>
                 </PanelNavProvider>
               </ThemeProvider>
             </ProveedorNoticias>

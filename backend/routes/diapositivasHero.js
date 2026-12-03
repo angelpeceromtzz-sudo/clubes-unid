@@ -55,7 +55,7 @@ router.get('/admin', authenticate, requireRole(ROL_ADMIN, ROL_COORDINACION), asy
   }
 });
 
-const MAX_BANNERS = 6;
+const MAX_BANNERS = 7;
 
 // Crea una diapositiva — admin
 router.post('/', authenticate, requireRole(ROL_ADMIN, ROL_COORDINACION), async (req, res) => {
@@ -93,7 +93,7 @@ router.post('/', authenticate, requireRole(ROL_ADMIN, ROL_COORDINACION), async (
         `SELECT pg_advisory_xact_lock(hashtext('clubes-unid:diapositivas_hero')::bigint)`
       );
 
-      const conteo = await client.query('SELECT COUNT(*)::int AS total FROM diapositivas_hero');
+      const conteo = await client.query("SELECT COUNT(*)::int AS total FROM diapositivas_hero WHERE activa = TRUE");
       const total = conteo.rows[0]?.total ?? 0;
 
       if (total >= MAX_BANNERS) {
@@ -163,8 +163,20 @@ router.put('/:id', authenticate, requireRole(ROL_ADMIN, ROL_COORDINACION), async
 
     if (orden !== undefined) {
       const ordenNum = parseInt(orden, 10);
-      if (isNaN(ordenNum) || ordenNum < 1 || ordenNum > MAX_BANNERS) {
-        return res.status(400).json({ error: `El orden debe estar entre 1 y ${MAX_BANNERS}` });
+      if (isNaN(ordenNum) || ordenNum < 0 || ordenNum > MAX_BANNERS) {
+        return res.status(400).json({ error: `El orden debe estar entre 0 y ${MAX_BANNERS}` });
+      }
+    }
+
+    // Al activar, no se puede superar el límite de banners activos.
+    if (activa === true) {
+      const actualRow = await pool.query('SELECT activa FROM diapositivas_hero WHERE id_diapositiva = $1', [id]);
+      const yaActiva = actualRow.rows[0]?.activa === true;
+      if (!yaActiva) {
+        const conteo = await pool.query('SELECT COUNT(*)::int AS total FROM diapositivas_hero WHERE activa = TRUE');
+        if ((conteo.rows[0]?.total ?? 0) >= MAX_BANNERS) {
+          return res.status(409).json({ error: `Límite de ${MAX_BANNERS} banners activos alcanzado. Desactiva uno para activar otro.` });
+        }
       }
     }
 

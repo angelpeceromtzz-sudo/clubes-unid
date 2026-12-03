@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 
 export function ModalConsentimientoLegal({ onAceptar }) {
@@ -30,14 +29,14 @@ export function ModalConsentimientoLegal({ onAceptar }) {
           Para continuar, acepta los siguientes documentos.
         </p>
         <div className="mt-6 space-y-3">
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" checked={terminos} onChange={(e) => setTerminos(e.target.checked)} className="mt-1" />
+          <label className="flex cursor-pointer items-start gap-2 text-sm">
+            <input type="checkbox" checked={terminos} onChange={(e) => setTerminos(e.target.checked)} className="mt-1 cursor-pointer" />
             <span>
               Acepto los <a href="/terminos" target="_blank" rel="noopener noreferrer" className="text-amber-500 underline">Términos y condiciones</a>
             </span>
           </label>
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" checked={privacidad} onChange={(e) => setPrivacidad(e.target.checked)} className="mt-1" />
+          <label className="flex cursor-pointer items-start gap-2 text-sm">
+            <input type="checkbox" checked={privacidad} onChange={(e) => setPrivacidad(e.target.checked)} className="mt-1 cursor-pointer" />
             <span>
               He leído y acepto la <a href="/privacidad" target="_blank" rel="noopener noreferrer" className="text-amber-500 underline">Política de Privacidad</a>
             </span>

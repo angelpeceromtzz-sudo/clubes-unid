@@ -4,6 +4,7 @@
 // lista, editor o resultados. El estado vive en useSeccionEncuestas.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTheme } from '../../../contexts/ThemeContext';
+import { useAdminSecret } from '../../../contexts/AdminSecretContext';
 import { Alerta } from '../../ui/Alerta';
 import { Badge } from '../../ui/Badge';
 import { BotonAccion } from '../../ui/BotonAccion';
@@ -125,6 +126,7 @@ function accionesDeEncuesta({
 
 function ListaEncuestas({ hook }) {
   const { cardCls, tema, selectCls, modoOscuro } = useTheme();
+  const { solicitarAdminSecret } = useAdminSecret();
   const {
     lista, listaCompleta, totalLista, filtro, setFiltro, cargandoLista, errorLista, cargarLista,
     abrirEditor, abrirResultados, eliminar, aplicarEstado, enviando, esAdmin,
@@ -443,8 +445,13 @@ function ListaEncuestas({ hook }) {
           const conRespuestas = borrando.total_respuestas > 0;
           let password;
           if (conRespuestas) {
-            password = window.prompt('Ingresa la contraseña de administrador para eliminar la encuesta con respuestas:');
-            if (password === null) {
+            password = await solicitarAdminSecret({
+              titulo: 'Eliminar encuesta con respuestas',
+              descripcion: 'Ingresa la contraseña de administrador para confirmar la eliminación de la encuesta y sus respuestas.',
+              textoConfirmar: 'Eliminar encuesta',
+              variante: 'danger',
+            });
+            if (!password) {
               setBorrando(null);
               return;
             }

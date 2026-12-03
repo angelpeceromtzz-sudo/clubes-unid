@@ -254,7 +254,7 @@ test('si no se puede persistir la época, el login falla sin escribir una sesió
   assert.equal(api.getToken(), null);
 });
 
-test('logout explícito borra sesión y cuenta confiable juntas', async () => {
+test('logout explícito puede borrar sesión y cuenta confiable juntas', async () => {
   await api.iniciarSesionAlmacenada(sesion(1, tokenVigente(1)), {
     dispositivoConfiable: cuentaConfiable('c'.repeat(64)),
   });
@@ -263,6 +263,16 @@ test('logout explícito borra sesión y cuenta confiable juntas', async () => {
   assert.equal(await api.clearSession({ limpiarCuenta: true }), true);
   assert.equal(api.getToken(), null);
   assert.equal(api.obtenerCuentaConfiable(), null);
+});
+
+test('logout normal conserva la cuenta confiable para el siguiente acceso', async () => {
+  await api.iniciarSesionAlmacenada(sesion(1, tokenVigente(1)), {
+    dispositivoConfiable: cuentaConfiable('d'.repeat(64)),
+  });
+
+  assert.equal(await api.clearSession(), true);
+  assert.equal(api.getToken(), null);
+  assert.equal(Number(api.obtenerCuentaConfiable().id_usuario), 1);
 });
 
 test('la limpieza por cuenta discrepante no borra un token confiable ya rotado', async () => {

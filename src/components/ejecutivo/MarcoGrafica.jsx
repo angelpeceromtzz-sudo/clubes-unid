@@ -86,5 +86,5 @@ export function TablaGrafica({ titulo, columnas, filas }) {
 
 export function ControlFilas({ total, visibles, expandido, onToggle }) {
   if (total <= visibles && !expandido) return null;
-  return <div className="grafica-unid__control-filas"><span>{expandido ? total : visibles} de {total} categorías</span><button type="button" onClick={onToggle} aria-expanded={expandido}>{expandido ? 'Ver menos' : 'Ver todos'}</button></div>;
+  return <div className="grafica-unid__control-filas"><span>{expandido ? total : visibles} de {total} categorías</span><button type="button" className="cursor-pointer" onClick={onToggle} aria-expanded={expandido}>{expandido ? 'Ver menos' : 'Ver todos'}</button></div>;
 }

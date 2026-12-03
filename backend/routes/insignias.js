@@ -6,7 +6,37 @@ import { ROL_ADMIN, ROL_COORDINACION } from '../constants/roles.js';
 const router = Router();
 const esAdmin = (req) => requireRole(ROL_ADMIN, ROL_COORDINACION)(req, null, () => {});
 
+// Segunda barrera para escribir el catálogo: además del rol, se exige el
+// ADMIN_SECRET configurado. Mismo contrato que otras rutas administrativas.
+function verificarAdminSecret(req, res) {
+  const ADMIN_SECRET = process.env.ADMIN_SECRET;
+  if (!ADMIN_SECRET || req.body?.password !== ADMIN_SECRET) {
+    res.status(403).json({ error: 'Contraseña de administrador incorrecta' });
+    return false;
+  }
+  return true;
+}
+
 router.use(authenticate, requireRole(ROL_ADMIN, ROL_COORDINACION));
+
+// Listar ediciones disponibles para otorgar por edición.
+
+router.get('/ediciones', async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT e.id_edicion, e.id_actividad, e.nombre, e.fecha_inicio, e.fecha_fin, e.estado,
+              c.nombre_club AS actividad
+         FROM actividades_ediciones e
+         LEFT JOIN clubes c ON c.id_club = e.id_actividad
+        WHERE e.estado IN ('publicada','borrador')
+        ORDER BY e.fecha_inicio DESC NULLS LAST, e.id_edicion DESC`,
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error('Error al listar ediciones:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
 
 // Listar insignias del catálogo.
 router.get('/', async (req, res) => {
@@ -26,6 +56,7 @@ router.get('/', async (req, res) => {
 // Crear insignia.
 router.post('/', async (req, res) => {
   try {
+    if (!verificarAdminSecret(req, res)) return;
     const { nombre, descripcion, imagen } = req.body || {};
     if (typeof nombre !== 'string' || !nombre.trim()) {
       return res.status(400).json({ error: 'El nombre es requerido' });
@@ -33,7 +64,10 @@ router.post('/', async (req, res) => {
     if (nombre.trim().length > 60) {
       return res.status(400).json({ error: 'El nombre no puede exceder 60 caracteres' });
     }
-    const desc = descripcion ? String(descripcion).trim().slice(0, 500) : null;
+    if (typeof descripcion !== 'string' || !descripcion.trim()) {
+      return res.status(400).json({ error: 'La descripción es requerida' });
+    }
+    const desc = String(descripcion).trim().slice(0, 500);
     const img = imagen ? String(imagen).trim() : null;
     const result = await pool.query(
       `INSERT INTO insignias (nombre, descripcion, imagen)
@@ -51,11 +85,15 @@ router.post('/', async (req, res) => {
 // Editar insignia (global: afecta a todos los que la tienen).
 router.put('/:id', async (req, res) => {
   try {
+    if (!verificarAdminSecret(req, res)) return;
     const id = parseInt(req.params.id, 10);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Identificador inválido' });
     const { nombre, descripcion, imagen, activa } = req.body || {};
     if (nombre !== undefined && (typeof nombre !== 'string' || !nombre.trim() || nombre.trim().length > 60)) {
       return res.status(400).json({ error: 'Nombre inválido (1-60 caracteres)' });
+    }
+    if (descripcion !== undefined && (typeof descripcion !== 'string' || !String(descripcion).trim())) {
+      return res.status(400).json({ error: 'La descripción es requerida' });
     }
     const result = await pool.query(
       `UPDATE insignias
@@ -79,6 +117,7 @@ router.put('/:id', async (req, res) => {
 // Eliminar (soft delete).
 router.delete('/:id', async (req, res) => {
   try {
+    if (!verificarAdminSecret(req, res)) return;
     const id = parseInt(req.params.id, 10);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Identificador inválido' });
     const result = await pool.query(

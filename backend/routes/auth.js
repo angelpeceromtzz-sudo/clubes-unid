@@ -360,7 +360,7 @@ router.get('/me', authenticate, async (req, res) => {
     const result = await pool.query(
       `SELECT u.id_usuario, u.nombre_completo, u.correo_institucional,
               u.institutional_id, u.id_rol, r.nombre_rol as rol,
-              u.id_licenciatura, u.fecha_nacimiento, u.biografia,
+              u.id_licenciatura, u.cuatrimestre, u.fecha_nacimiento, u.biografia,
               u.fecha_nacimiento_publica, u.telefono_celular, u.telefono_publico,
               u.facebook_url, u.x_url, u.instagram_url, u.sitio_web_url, u.intereses_publicos,
               (SELECT l.nombre FROM cat_licenciaturas l WHERE l.id_licenciatura = u.id_licenciatura) AS licenciatura,
@@ -422,12 +422,26 @@ router.patch('/me/perfil-academico', authenticate, async (req, res) => {
       if (fecha_nacimiento === null) {
         campos.push('fecha_nacimiento = NULL', 'fecha_nacimiento_publica = FALSE');
       } else {
-        // Validación básica de formato YYYY-MM-DD
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fecha_nacimiento))) {
+        const fecha = String(fecha_nacimiento).trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
           return res.status(400).json({ error: 'Fecha de nacimiento inválida' });
         }
+        const [anio, mes, dia] = fecha.split('-').map(Number);
+        const fechaUtc = new Date(Date.UTC(anio, mes - 1, dia));
+        const esReal = fechaUtc.getUTCFullYear() === anio && fechaUtc.getUTCMonth() === mes - 1 && fechaUtc.getUTCDate() === dia;
+        if (!esReal) {
+          return res.status(400).json({ error: 'Fecha de nacimiento inválida' });
+        }
+        const hoyIso = new Date().toISOString().slice(0, 10);
+        if (fecha > hoyIso) {
+          return res.status(400).json({ error: 'La fecha de nacimiento no puede ser futura.' });
+        }
+        const edadAnio = new Date().getFullYear() - anio;
+        if (edadAnio < 11 || edadAnio > 100) {
+          return res.status(400).json({ error: 'La fecha de nacimiento debe corresponder a una edad entre 11 y 100 años.' });
+        }
         campos.push(`fecha_nacimiento = $${idx++}`);
-        valores.push(fecha_nacimiento);
+        valores.push(fecha);
       }
     }
 
@@ -449,8 +463,8 @@ router.patch('/me/perfil-academico', authenticate, async (req, res) => {
 });
 
 const CAMPOS_PERFIL = new Set([
-  'biografia', 'fecha_nacimiento_publica', 'telefono_celular', 'telefono_publico',
-  'facebook_url', 'x_url', 'instagram_url', 'sitio_web_url', 'intereses_publicos',
+  'biografia', 'fecha_nacimiento', 'fecha_nacimiento_publica', 'telefono_celular', 'telefono_publico',
+  'facebook_url', 'x_url', 'instagram_url', 'intereses_publicos',
 ]);
 
 function normalizarTextoPerfil(valor, maximo) {
@@ -461,12 +475,18 @@ function normalizarTextoPerfil(valor, maximo) {
   return { ok: true, valor: limpio || null };
 }
 
-function normalizarEnlacePerfil(valor) {
+function normalizarEnlacePerfil(valor, dominioEsperado) {
   const texto = normalizarTextoPerfil(valor, 2048);
   if (!texto.ok || !texto.valor) return texto;
   try {
     const url = new URL(texto.valor);
-    if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password) {
+    if (
+      url.protocol !== 'https:'
+      || url.hostname.toLowerCase() !== dominioEsperado
+      || !url.pathname.startsWith('/')
+      || url.username
+      || url.password
+    ) {
       return { ok: false };
     }
     return { ok: true, valor: url.toString() };
@@ -476,7 +496,8 @@ function normalizarEnlacePerfil(valor) {
 }
 
 // Edita únicamente los campos permitidos del perfil del usuario autenticado.
-// Nombre, correo y fecha de nacimiento quedan fuera de este contrato.
+// Nombre y correo quedan fuera de este contrato. La fecha de nacimiento solo
+// admite edades entre 3 y 90 años cuando se modifica desde el perfil.
 router.patch('/me/perfil', authenticate, async (req, res) => {
   try {
     const cuerpo = req.body;
@@ -503,6 +524,29 @@ router.patch('/me/perfil', authenticate, async (req, res) => {
       if (!campo.ok) return res.status(400).json({ error: 'La biografía debe tener máximo 500 caracteres.' });
       nuevos.biografia = campo.valor;
     }
+    if (Object.hasOwn(cuerpo, 'fecha_nacimiento')) {
+      if (cuerpo.fecha_nacimiento === null || String(cuerpo.fecha_nacimiento).trim() === '') {
+        nuevos.fecha_nacimiento = null;
+        nuevos.fecha_nacimiento_publica = false;
+      } else {
+        const fecha = String(cuerpo.fecha_nacimiento).trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+          return res.status(400).json({ error: 'La fecha de nacimiento no es válida.' });
+        }
+        const [anio, mes, dia] = fecha.split('-').map(Number);
+        const fechaUtc = new Date(Date.UTC(anio, mes - 1, dia));
+        const esReal = fechaUtc.getUTCFullYear() === anio
+          && fechaUtc.getUTCMonth() === mes - 1
+          && fechaUtc.getUTCDate() === dia;
+        const hoy = new Date();
+        const fechaMinima = new Date(Date.UTC(hoy.getUTCFullYear() - 90, hoy.getUTCMonth(), hoy.getUTCDate()));
+        const fechaMaxima = new Date(Date.UTC(hoy.getUTCFullYear() - 3, hoy.getUTCMonth(), hoy.getUTCDate()));
+        if (!esReal || fechaUtc < fechaMinima || fechaUtc > fechaMaxima) {
+          return res.status(400).json({ error: 'La fecha de nacimiento debe corresponder a una edad entre 3 y 90 años.' });
+        }
+        nuevos.fecha_nacimiento = fecha;
+      }
+    }
     for (const campo of ['fecha_nacimiento_publica', 'telefono_publico', 'intereses_publicos']) {
       if (Object.hasOwn(cuerpo, campo)) {
         if (typeof cuerpo[campo] !== 'boolean') {
@@ -515,7 +559,7 @@ router.patch('/me/perfil', authenticate, async (req, res) => {
       return res.status(400).json({ error: 'No hay una fecha de nacimiento registrada para mostrar.' });
     }
     if (Object.hasOwn(cuerpo, 'telefono_celular')) {
-      const campo = normalizarTextoPerfil(cuerpo.telefono_celular, 20);
+      const campo = normalizarTextoPerfil(cuerpo.telefono_celular, 15);
       if (!campo.ok || (campo.valor && (!/^\+?[0-9\s().-]+$/.test(campo.valor) || (campo.valor.match(/[0-9]/g) || []).length < 7 || (campo.valor.match(/[0-9]/g) || []).length > 15))) {
         return res.status(400).json({ error: 'Escribe un teléfono válido, con entre 7 y 15 dígitos.' });
       }
@@ -525,32 +569,40 @@ router.patch('/me/perfil', authenticate, async (req, res) => {
       return res.status(400).json({ error: 'Agrega un teléfono antes de hacerlo público.' });
     }
 
-    for (const campo of ['facebook_url', 'x_url', 'instagram_url', 'sitio_web_url']) {
+    const dominiosRedes = {
+      facebook_url: 'www.facebook.com',
+      x_url: 'x.com',
+      instagram_url: 'www.instagram.com',
+    };
+    for (const campo of Object.keys(dominiosRedes)) {
       if (!Object.hasOwn(cuerpo, campo)) continue;
-      const enlace = normalizarEnlacePerfil(cuerpo[campo]);
-      if (!enlace.ok) return res.status(400).json({ error: 'Revisa que cada enlace sea una dirección web válida.' });
+      const enlace = normalizarEnlacePerfil(cuerpo[campo], dominiosRedes[campo]);
+      if (!enlace.ok) {
+        const nombres = { facebook_url: 'Facebook', x_url: 'X', instagram_url: 'Instagram' };
+        return res.status(400).json({ error: `El enlace de ${nombres[campo]} debe comenzar con https://${dominiosRedes[campo]}/` });
+      }
       nuevos[campo] = enlace.valor;
     }
 
     const actualizado = await pool.query(
       `UPDATE usuarios SET
          biografia = $2,
-         fecha_nacimiento_publica = $3,
-         telefono_celular = $4,
-         telefono_publico = $5,
-         facebook_url = $6,
-         x_url = $7,
-         instagram_url = $8,
-         sitio_web_url = $9,
+         fecha_nacimiento = $3,
+         fecha_nacimiento_publica = $4,
+         telefono_celular = $5,
+         telefono_publico = $6,
+         facebook_url = $7,
+         x_url = $8,
+         instagram_url = $9,
          intereses_publicos = $10
        WHERE id_usuario = $1
        RETURNING biografia, fecha_nacimiento_publica, telefono_celular, telefono_publico,
-                 facebook_url, x_url, instagram_url, sitio_web_url, intereses_publicos`,
+                 fecha_nacimiento, facebook_url, x_url, instagram_url, intereses_publicos`,
       [
-        req.user.id, nuevos.biografia ?? null, nuevos.fecha_nacimiento_publica ?? false,
-        nuevos.telefono_celular ?? null, nuevos.telefono_publico ?? false,
-        nuevos.facebook_url ?? null, nuevos.x_url ?? null, nuevos.instagram_url ?? null,
-        nuevos.sitio_web_url ?? null, nuevos.intereses_publicos ?? false,
+        req.user.id, nuevos.biografia ?? null, nuevos.fecha_nacimiento ?? null,
+        nuevos.fecha_nacimiento_publica ?? false, nuevos.telefono_celular ?? null,
+        nuevos.telefono_publico ?? false, nuevos.facebook_url ?? null,
+        nuevos.x_url ?? null, nuevos.instagram_url ?? null, nuevos.intereses_publicos ?? false,
       ],
     );
     return res.json(actualizado.rows[0]);
