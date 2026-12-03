@@ -2,13 +2,16 @@ import { useRef, useState } from 'react';
 import { Badge } from '../../ui/Badge';
 import { Icono } from '../../ui/Icono';
 import { obtenerUrlImagen } from '../../../utils/imagen';
+import { moverBanner } from '../../../utils/ordenDiapositivas';
 
-export function TablaDiapositivasDesktop({ diapositivas, modoOscuro, tableBg, thCls, tdCls, tdTitle, onToggle, onEditar, onEliminar, onReordenar, arrastrable = false }) {
+export function TablaDiapositivasDesktop({ diapositivas, modoOscuro, tableBg, thCls, tdCls, tdTitle, onToggle, onEditar, onEliminar, onReordenar, onGuardarOrden, arrastrable = false }) {
   const [dragIndex, setDragIndex] = useState(null);
+  const dragIdRef = useRef(null);
   const reordenoRef = useRef(false);
 
-  function onDragStart(e, index) {
+  function onDragStart(e, id, index) {
     if (!arrastrable) return;
+    dragIdRef.current = id;
     setDragIndex(index);
     reordenoRef.current = false;
     const tr = e.currentTarget.closest('tr');
@@ -19,23 +22,22 @@ export function TablaDiapositivasDesktop({ diapositivas, modoOscuro, tableBg, th
   }
 
   function onDragOver(e, index) {
-    if (!arrastrable) return;
+    if (!arrastrable || dragIdRef.current === null) return;
     e.preventDefault();
-    if (dragIndex === null || dragIndex === index) return;
-    const reordenadas = [...diapositivas];
-    const [movida] = reordenadas.splice(dragIndex, 1);
-    reordenadas.splice(index, 0, movida);
+    const reordenadas = moverBanner(diapositivas, dragIdRef.current, index);
+    if (reordenadas === diapositivas) return;
     onReordenar?.(reordenadas);
     setDragIndex(index);
     reordenoRef.current = true;
   }
 
-  async function onDragEnd() {
+  function onDragEnd() {
     if (!arrastrable) return;
     setDragIndex(null);
+    dragIdRef.current = null;
     if (!reordenoRef.current) return;
     reordenoRef.current = false;
-    // onReordenar ya actualizó el estado; nada más que hacer.
+    onGuardarOrden?.();
   }
 
   return (
@@ -56,7 +58,6 @@ export function TablaDiapositivasDesktop({ diapositivas, modoOscuro, tableBg, th
             {diapositivas.map((d, index) => (
               <tr
                 key={d.id_diapositiva}
-                draggable={arrastrable}
                 onDragOver={(e) => onDragOver(e, index)}
                 onDragEnd={onDragEnd}
                 className={`border-b transition-colors ${dragIndex === index ? 'opacity-50' : ''} ${modoOscuro ? 'border-slate-800/50 hover:bg-slate-800/30' : 'border-slate-100 hover:bg-slate-50'}`}
@@ -64,8 +65,8 @@ export function TablaDiapositivasDesktop({ diapositivas, modoOscuro, tableBg, th
                 {arrastrable && (
                   <td className="px-3 py-4 cursor-move">
                     <span
-                      draggable
-                      onDragStart={(e) => onDragStart(e, index)}
+                      draggable={arrastrable}
+                      onDragStart={(e) => onDragStart(e, d.id_diapositiva, index)}
                       className="inline-flex cursor-grab active:cursor-grabbing text-slate-400"
                       title="Arrastrar para reordenar"
                     >

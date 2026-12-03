@@ -30,8 +30,9 @@ export function SeccionDiapositivas({
   posicionesDisponibles,
   maxBanners,
   onReordenar,
+  onGuardarOrden,
 }) {
-  const { modoOscuro, tableBg, thCls, tdCls, tdTitle, inputCls, labelCls, tema } = useTheme();
+  const { modoOscuro, tableBg, thCls, tdCls, tdTitle, labelCls, tema } = useTheme();
 
   const [modalLimite, setModalLimite] = useState(false);
   const handleToggle = (d) => {
@@ -107,6 +108,7 @@ const inactivas = diapositivasFiltradas.filter((d) => !d.activa);
             onEditar={abrirModalEditar}
             onEliminar={eliminar}
             onReordenar={onReordenar}
+            onGuardarOrden={onGuardarOrden}
             arrastrable={!busqueda.trim()}
           />
           <TarjetasDiapositivasMobile
@@ -118,6 +120,7 @@ const inactivas = diapositivasFiltradas.filter((d) => !d.activa);
             onEditar={abrirModalEditar}
             onEliminar={eliminar}
             onReordenar={onReordenar}
+            onGuardarOrden={onGuardarOrden}
             arrastrable={!busqueda.trim()}
           />
         </div>
@@ -162,8 +165,6 @@ const inactivas = diapositivasFiltradas.filter((d) => !d.activa);
         modoOscuro={modoOscuro}
         tema={tema}
         labelCls={labelCls}
-        inputCls={inputCls}
-        posicionesDisponibles={posicionesDisponibles}
         onClose={cerrarModal}
         onGuardar={guardar}
         onFormChange={handleFormChange}

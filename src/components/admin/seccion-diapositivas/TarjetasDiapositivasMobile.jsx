@@ -2,13 +2,16 @@ import { useRef, useState } from 'react';
 import { Badge } from '../../ui/Badge';
 import { Icono } from '../../ui/Icono';
 import { obtenerUrlImagen } from '../../../utils/imagen';
+import { moverBanner } from '../../../utils/ordenDiapositivas';
 
-export function TarjetasDiapositivasMobile({ diapositivas, modoOscuro, tdTitle, tdCls, onToggle, onEditar, onEliminar, onReordenar, arrastrable = false }) {
+export function TarjetasDiapositivasMobile({ diapositivas, modoOscuro, tdTitle, tdCls, onToggle, onEditar, onEliminar, onReordenar, onGuardarOrden, arrastrable = false }) {
   const [dragIndex, setDragIndex] = useState(null);
+  const dragIdRef = useRef(null);
   const reordenoRef = useRef(false);
 
-  function onDragStart(e, index) {
+  function onDragStart(e, id, index) {
     if (!arrastrable) return;
+    dragIdRef.current = id;
     setDragIndex(index);
     reordenoRef.current = false;
     const card = e.currentTarget.closest('[data-banner-card]');
@@ -19,12 +22,10 @@ export function TarjetasDiapositivasMobile({ diapositivas, modoOscuro, tdTitle, 
   }
 
   function onDragOver(e, index) {
-    if (!arrastrable) return;
+    if (!arrastrable || dragIdRef.current === null) return;
     e.preventDefault();
-    if (dragIndex === null || dragIndex === index) return;
-    const reordenadas = [...diapositivas];
-    const [movida] = reordenadas.splice(dragIndex, 1);
-    reordenadas.splice(index, 0, movida);
+    const reordenadas = moverBanner(diapositivas, dragIdRef.current, index);
+    if (reordenadas === diapositivas) return;
     onReordenar?.(reordenadas);
     setDragIndex(index);
     reordenoRef.current = true;
@@ -33,7 +34,10 @@ export function TarjetasDiapositivasMobile({ diapositivas, modoOscuro, tdTitle, 
   async function onDragEnd() {
     if (!arrastrable) return;
     setDragIndex(null);
+    dragIdRef.current = null;
+    if (!reordenoRef.current) return;
     reordenoRef.current = false;
+    onGuardarOrden?.();
   }
 
   return (
@@ -42,7 +46,6 @@ export function TarjetasDiapositivasMobile({ diapositivas, modoOscuro, tdTitle, 
         <div
           key={d.id_diapositiva}
           data-banner-card
-          draggable={arrastrable}
           onDragOver={(e) => onDragOver(e, index)}
           onDragEnd={onDragEnd}
           className={`rounded-xl border p-3 ${dragIndex === index ? 'opacity-50' : ''} ${modoOscuro ? 'bg-[#0e162c] border-slate-700/50' : 'bg-white border-slate-200'}`}
@@ -50,8 +53,8 @@ export function TarjetasDiapositivasMobile({ diapositivas, modoOscuro, tdTitle, 
           <div className="flex items-center gap-3 mb-2">
             {arrastrable && (
               <span
-                draggable
-                onDragStart={(e) => onDragStart(e, index)}
+                draggable={arrastrable}
+                onDragStart={(e) => onDragStart(e, d.id_diapositiva, index)}
                 className="cursor-grab active:cursor-grabbing text-slate-400 select-none"
                 title="Arrastrar para reordenar"
               >

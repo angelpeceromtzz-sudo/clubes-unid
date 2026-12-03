@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { api } from '../services/api';
 import { useConfirmacionPendiente } from './useConfirmacionPendiente';
 import { filtrarPorTexto } from '../utils/filtros';
+import { reordenarActivos } from '../utils/ordenDiapositivas';
 import { MAX_BANNERS } from '../constants/limites';
 
 export function useAdminHeroDiapositivas(setFeedback, setErrorFeedback) {
@@ -13,6 +14,12 @@ export function useAdminHeroDiapositivas(setFeedback, setErrorFeedback) {
   const [enviando, setEnviando] = useState(false);
   const [errorModal, setErrorModal] = useState('');
   const [cargando, setCargando] = useState(true);
+  const diapositivasRef = useRef(diapositivas);
+  const ordenInicialRef = useRef(null);
+
+  useEffect(() => {
+    diapositivasRef.current = diapositivas;
+  }, [diapositivas]);
 
   const { pendiente: pendienteConfirmacion, solicitar: solicitarConfirmacion, confirmar: confirmarPendienteBase, cancelar: cancelarPendiente } = useConfirmacionPendiente();
 
@@ -47,20 +54,41 @@ export function useAdminHeroDiapositivas(setFeedback, setErrorFeedback) {
     }
   }, []);
 
-  const reordenar = useCallback(async (nuevaLista) => {
-    const anterior = diapositivas;
-    const reordenadas = nuevaLista.map((d, i) => ({ ...d, orden: i + 1 }));
-    setDiapositivas(reordenadas);
+  // Mientras se arrastra sólo cambia la vista; la BD se escribe al soltar.
+  const previsualizarOrden = useCallback((activosEnOrden) => {
+    if (!ordenInicialRef.current) {
+      ordenInicialRef.current = new Map(
+        diapositivasRef.current.filter((d) => d.activa).map((d) => [d.id_diapositiva, d.orden]),
+      );
+    }
+    const nuevo = reordenarActivos(diapositivasRef.current, activosEnOrden);
+    diapositivasRef.current = nuevo;
+    setDiapositivas(nuevo);
+  }, []);
+
+  const guardarOrden = useCallback(async () => {
+    const inicial = ordenInicialRef.current;
+    ordenInicialRef.current = null;
+    if (!inicial) return;
+
+    const anterior = diapositivasRef.current;
+    const cambiados = anterior
+      .filter((d) => d.activa && inicial.get(d.id_diapositiva) !== d.orden)
+      .sort((a, b) => a.orden - b.orden);
+    if (cambiados.length === 0) return;
+
     try {
-      await Promise.all(reordenadas.map((d) => (
-        api.updateDiapositivaHero(d.id_diapositiva, { orden: d.orden })
-      )));
+      // Secuencial: evita dejar posiciones duplicadas a medias.
+      for (const diapositiva of cambiados) {
+        await api.updateDiapositivaHero(diapositiva.id_diapositiva, { orden: diapositiva.orden });
+      }
       await refetch();
     } catch (err) {
+      diapositivasRef.current = anterior;
       setDiapositivas(anterior);
       setErrorFeedback(err?.message || 'No se pudo guardar el orden');
     }
-  }, [diapositivas, refetch, setErrorFeedback]);
+  }, [refetch, setErrorFeedback]);
 
   const abrirModalCrear = useCallback(() => {
     const ocupadas = new Set(diapositivas.filter((d) => d.activa).map((d) => d.orden));
@@ -173,9 +201,11 @@ export function useAdminHeroDiapositivas(setFeedback, setErrorFeedback) {
         url_imagen: form.url_imagen || null,
         // '' limpia la imagen móvil en el backend; string la establece.
         url_imagen_movil: form.url_imagen_movil || '',
-        orden: parseInt(form.orden, 10) || 0,
         activa: form.activa,
       };
+      // Al crear se asigna el primer puesto libre; al editar NO se envía
+      // `orden`: el arrastre es la fuente de verdad y el backend lo conserva.
+      if (!editando) payload.orden = parseInt(form.orden, 10) || 1;
       if (editando) {
         await api.updateDiapositivaHero(editando.id_diapositiva, payload);
         setFeedback('Banner actualizado correctamente');
@@ -242,6 +272,7 @@ export function useAdminHeroDiapositivas(setFeedback, setErrorFeedback) {
     cancelarPendiente,
     posicionesDisponibles,
     maxBanners: MAX_BANNERS,
-    reordenar,
+    previsualizarOrden,
+    guardarOrden,
   };
 }

@@ -143,7 +143,8 @@ export function PanelAdmin() {
               quitarImagenMovil={d.hero.quitarImagenMovil}
               posicionesDisponibles={d.hero.posicionesDisponibles}
               maxBanners={d.hero.maxBanners}
-              onReordenar={d.hero.reordenar}
+              onReordenar={d.hero.previsualizarOrden}
+              onGuardarOrden={d.hero.guardarOrden}
             />
           )}
 

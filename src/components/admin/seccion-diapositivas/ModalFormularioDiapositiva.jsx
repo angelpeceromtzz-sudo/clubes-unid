@@ -5,7 +5,7 @@ import { BotonAccion } from '../../ui/BotonAccion';
 import { Spinner } from '../../ui/Spinner';
 import { SubirImagen } from '../../ui/SubirImagen';
 
-export function ModalFormularioDiapositiva({ show, editando, form, enviando, errorModal, modoOscuro, tema, labelCls, inputCls, posicionesDisponibles, onClose, onGuardar, onFormChange, onSubirImagen, onSubirImagenMovil, onQuitarImagenMovil }) {
+export function ModalFormularioDiapositiva({ show, editando, form, enviando, errorModal, modoOscuro, tema, labelCls, onClose, onGuardar, onFormChange, onSubirImagen, onSubirImagenMovil, onQuitarImagenMovil }) {
 
   return (
     <ModalBase show={show} onClose={onClose} maxWidth="max-w-md">
@@ -21,12 +21,11 @@ export function ModalFormularioDiapositiva({ show, editando, form, enviando, err
         <CampoTexto label="Subtítulo" name="subtitulo" value={form.subtitulo} onChange={onFormChange} placeholder="Texto secundario (opcional)" maxLength={64} />
 
         <div>
-          <label className={labelCls}>Orden</label>
-          <select name="orden" value={form.orden} onChange={onFormChange} className={inputCls}>
-            {posicionesDisponibles.map((pos) => (
-              <option key={pos} value={pos}>Posición {pos}</option>
-            ))}
-          </select>
+          <label className={labelCls}>Posición</label>
+          <p className={`mt-1 text-sm ${tema.subtitle}`}>
+            {Number(form.orden) > 0 ? `Posición ${form.orden}` : 'Se asignará automáticamente'}
+            {' · usa el tirador ⋮⋮ del listado para cambiar el orden.'}
+          </p>
         </div>
 
         <SubirImagen label="Imagen" urlImagen={form.url_imagen} onUpload={onSubirImagen} modoOscuro={modoOscuro} labelCls={labelCls} inputId="hero-image-upload" editando={editando} obligatorio />
