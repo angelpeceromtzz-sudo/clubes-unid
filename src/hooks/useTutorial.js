@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { notificarEstadoTutorial } from './useTutorialActivo';
 
 export function useTutorial(id) {
   const storageKey = id ? `tutorial_${id}_done` : null;
@@ -9,14 +10,24 @@ export function useTutorial(id) {
   useEffect(() => {
     if (!storageKey) return;
     try {
+      // Si una pestaña se cerró durante el tutorial, no dejar una marca huérfana
+      // que mantenga bloqueada la navegación al volver a iniciar sesión.
+      if (enCursoKey && localStorage.getItem(enCursoKey) === 'true') {
+        const clavePendiente = enCursoKey.replace(/_en_curso$/, '_pending');
+        if (!localStorage.getItem(clavePendiente)) {
+          localStorage.removeItem(enCursoKey);
+          notificarEstadoTutorial(false);
+        }
+      }
       if (localStorage.getItem(storageKey) === 'true') return;
     } catch { /* ignore */ }
-  }, [storageKey]);
+  }, [storageKey, enCursoKey]);
 
   const iniciar = useCallback(() => {
     setPaso(0);
     setActivo(true);
     if (enCursoKey) { try { localStorage.setItem(enCursoKey, 'true'); } catch { /* ignore */ } }
+    notificarEstadoTutorial(true);
   }, [enCursoKey]);
 
   const siguiente = useCallback((total) => {
@@ -25,6 +36,7 @@ export function useTutorial(id) {
         try { localStorage.setItem(storageKey, 'true'); } catch { /* ignore */ }
       }
       if (enCursoKey) { try { localStorage.removeItem(enCursoKey); } catch { /* ignore */ } }
+      notificarEstadoTutorial(false);
       setActivo(false);
       setPaso(0);
       return;
@@ -37,6 +49,7 @@ export function useTutorial(id) {
       try { localStorage.setItem(storageKey, 'true'); } catch { /* ignore */ }
     }
     if (enCursoKey) { try { localStorage.removeItem(enCursoKey); } catch { /* ignore */ } }
+    notificarEstadoTutorial(false);
     setActivo(false);
     setPaso(0);
   }, [storageKey, enCursoKey]);

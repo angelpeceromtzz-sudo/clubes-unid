@@ -44,6 +44,7 @@ import { NavegacionPanel } from './components/layout/paneles-navegacion/Navegaci
 import { usePanelAlumno } from './hooks/usePanelAlumno';
 import { ELEMENTOS_NAV_ALUMNO, ELEMENTOS_NAV_ADMIN, ELEMENTOS_NAV_RESPONSABLE_CLUB, ELEMENTOS_NAV_RECTORIA, ELEMENTOS_NAV_MURAL } from './constants/navegacion';
 import { FlujoOnboarding } from './components/onboarding/FlujoOnboarding';
+import { EVENTO_TUTORIAL_ESTADO, notificarEstadoTutorial } from './hooks/useTutorialActivo';
 import { ModalConsentimientoLegal } from './components/legal/ModalConsentimientoLegal';
 import { api, request } from './services/api';
 
@@ -214,6 +215,13 @@ function App() {
   const [onboardingAbierto, setOnboardingAbierto] = useState(false);
   const [consentimientoPendiente, setConsentimientoPendiente] = useState(false);
   const [consentimientoError, setConsentimientoError] = useState(false);
+  const [, setRevisionTutorial] = useState(0);
+
+  useEffect(() => {
+    const alCambiarTutorial = () => setRevisionTutorial((revision) => revision + 1);
+    window.addEventListener(EVENTO_TUTORIAL_ESTADO, alCambiarTutorial);
+    return () => window.removeEventListener(EVENTO_TUTORIAL_ESTADO, alCambiarTutorial);
+  }, []);
 
   useEffect(() => {
     const alExpirarSesion = () => setShowLogin(true);
@@ -230,6 +238,7 @@ function App() {
   const dejarTutorialAlumnoPendiente = useCallback((repetir = false) => {
     if (!claveTutorialAlumno) return;
     try { localStorage.setItem(claveTutorialAlumno, repetir ? 'repetir' : 'true'); } catch { /* La solicitud se puede volver a iniciar desde Ayuda. */ }
+    notificarEstadoTutorial(true);
   }, [claveTutorialAlumno]);
 
   const lanzarTutorialAlumno = useCallback((repetir = false) => {
@@ -260,6 +269,7 @@ function App() {
     }
     if (idUsuario) {
       try { localStorage.setItem(`tutorial_responsable_${idUsuario}_pending`, repetir ? 'repetir' : 'true'); } catch { /* La solicitud se puede volver a iniciar desde Ayuda. */ }
+      notificarEstadoTutorial(true);
     }
     navigate(rutaPanelResponsable);
   }, [location.pathname, navigate, usuario?.id_usuario, usuario?.id]);

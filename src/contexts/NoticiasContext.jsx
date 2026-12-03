@@ -6,11 +6,13 @@ import { createContext, useContext, useState, useEffect, useCallback, useMemo, u
 import { api } from '../services/api';
 import { useAutenticacion } from './AuthContext';
 import { esPublicable, filtrarPublicadas } from '../constants/noticias';
+import { EVENTO_TUTORIAL_ESTADO, hayTutorialActivo } from '../hooks/useTutorialActivo';
 
 const ContextoNoticias = createContext(null);
 
 const CLAVE_LEIDAS = 'unid_noticias_leidas';
 const CLAVE_LEGACY = 'unid_noticias_visto_hasta';
+const CLAVE_IGNORADAS_TUTORIAL = 'unid_noticias_ignoradas_tutorial_';
 
 function leerLeidas() {
   try {
@@ -41,7 +43,8 @@ function leerVistoHastaLegacy() {
 }
 
 export function ProveedorNoticias({ children: hijos }) {
-  const { authReady, estaAutenticado } = useAutenticacion();
+  const { authReady, estaAutenticado, usuario } = useAutenticacion();
+  const idUsuario = usuario?.id_usuario ?? usuario?.id ?? null;
   const [noticias, setNoticias] = useState([]);
   const [eventos, setEventos] = useState([]);
   const [avisosMural, setAvisosMural] = useState([]);
@@ -59,6 +62,15 @@ export function ProveedorNoticias({ children: hijos }) {
   // Identifica la última carga iniciada: al cerrar sesión, una respuesta en
   // vuelo no puede volver a pintar contenido privado.
   const solicitudRef = useRef(0);
+  const usuarioAnteriorRef = useRef(idUsuario);
+  const ignoradaEnMemoriaRef = useRef(false);
+
+  const claveIgnoradasTutorial = idUsuario ? `${CLAVE_IGNORADAS_TUTORIAL}${idUsuario}` : null;
+  const noticiaIgnoradaEnSesion = useCallback(() => {
+    if (ignoradaEnMemoriaRef.current) return true;
+    if (!claveIgnoradasTutorial) return false;
+    try { return sessionStorage.getItem(claveIgnoradasTutorial) === 'true'; } catch { return false; }
+  }, [claveIgnoradasTutorial]);
 
   const limpiar = useCallback(() => {
     setNoticias([]);
@@ -176,6 +188,34 @@ export function ProveedorNoticias({ children: hijos }) {
     setDestacada(null);
   }, [modal, destacada, marcarLeida]);
 
+  // El tutorial cierra los modales de noticias sin consumir la noticia pendiente.
+  const descartarPorTutorial = useCallback(() => {
+    ignoradaEnMemoriaRef.current = true;
+    if (claveIgnoradasTutorial) {
+      try { sessionStorage.setItem(claveIgnoradasTutorial, 'true'); } catch { /* La supresión dura al menos mientras siga activo el tutorial. */ }
+    }
+    setModal(null);
+    setDestacada(null);
+    setActualizacionesAbiertas(false);
+  }, [claveIgnoradasTutorial]);
+
+  useEffect(() => {
+    const alCambiarTutorial = (evento) => {
+      if (evento.detail?.activo === true || hayTutorialActivo(undefined, idUsuario)) descartarPorTutorial();
+    };
+    window.addEventListener(EVENTO_TUTORIAL_ESTADO, alCambiarTutorial);
+    return () => window.removeEventListener(EVENTO_TUTORIAL_ESTADO, alCambiarTutorial);
+  }, [descartarPorTutorial, idUsuario]);
+
+  useEffect(() => {
+    const anterior = usuarioAnteriorRef.current;
+    if (anterior && anterior !== idUsuario) {
+      try { sessionStorage.removeItem(`${CLAVE_IGNORADAS_TUTORIAL}${anterior}`); } catch { /* Opcional. */ }
+      ignoradaEnMemoriaRef.current = false;
+    }
+    usuarioAnteriorRef.current = idUsuario;
+  }, [idUsuario]);
+
   // Al abrir el historial, fija las destacadas no leídas para mostrarlas arriba.
   const abrirActualizaciones = useCallback((filtro) => {
     if (!estaAutenticado) return;
@@ -201,13 +241,14 @@ export function ProveedorNoticias({ children: hijos }) {
   // noticias sin ver. Invitados nunca reciben el popup.
   useEffect(() => {
     if (!estaAutenticado || cargando) return;
+    if (hayTutorialActivo(undefined, idUsuario) || noticiaIgnoradaEnSesion()) return;
     let cancelado = false;
     const noLeidasLista = noticias.filter((n) => !leidas.has(n.id_noticia));
     // Prioriza la destacada no leída más reciente; si no hay, la no leída más reciente.
     const pendiente = noLeidasLista.find((n) => n.destacada) ?? noLeidasLista[0];
     if (pendiente && !cancelado) {
       setTimeout(() => {
-        if (!cancelado) {
+        if (!cancelado && !hayTutorialActivo(undefined, idUsuario) && !noticiaIgnoradaEnSesion()) {
           setDestacada((prev) => prev ?? pendiente);
           setModal((prev) => prev ?? 'destacada');
         }
@@ -217,7 +258,7 @@ export function ProveedorNoticias({ children: hijos }) {
       cancelado = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [estaAutenticado, cargando]);
+  }, [estaAutenticado, cargando, idUsuario, noticiaIgnoradaEnSesion]);
 
   return (
     <ContextoNoticias.Provider
