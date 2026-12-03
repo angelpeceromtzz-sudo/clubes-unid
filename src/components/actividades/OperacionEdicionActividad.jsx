@@ -17,7 +17,7 @@ import {ListaParticipantesActividad} from './ListaParticipantesActividad';
 
 export function OperacionEdicionActividad({ actividad, edicion, puedeAprobar, puedeAprobarEdicion=puedeAprobar, puedePublicar=false, puedeBorrar=false, operarRevision, pendienteRevision, seccion = 'todo' }) {
   const { usuario } = useAutenticacion();
-  const { datos, cargando, error, recargar } = useActividadRecurso('/gestion/ediciones/' + edicion.id_edicion, usuario.id_usuario || usuario.id);
+  const { datos, cargando, error, recargar } = useActividadRecurso('/gestion/ediciones/' + edicion.id_edicion, usuario.id_usuario || usuario.id, false, { conservarDatosAlRecargar: true });
   const cartasGestion = useActividadRecurso(edicion.plantilla === 'trineo' ? '/gestion/ediciones/' + edicion.id_edicion + '/cartas' : null, usuario.id_usuario || usuario.id, 30000);
   const { tema } = useTheme();
   const { licenciaturas } = useLicenciaturas();

@@ -17,7 +17,7 @@ import { SelectorOpciones } from '../ui/SelectorOpciones';
 const dinero = (centavos) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(centavos / 100);
 
 export function ResumenRegistroMisiones({ registro, edicion, acceso, licenciaturas = [], mostrarAportaciones = true, mostrarImagenes = false }) {
-  return <div className="space-y-4">
+  return <div className="min-w-0 space-y-4">
     <EncabezadoParticipante registro={registro} />
     <DatosRegistroMisiones registro={registro} edicion={edicion} acceso={acceso} licenciaturas={licenciaturas} mostrarAportaciones={mostrarAportaciones} mostrarImagenes={mostrarImagenes} />
   </div>;
@@ -30,15 +30,15 @@ export function DatosRegistroMisiones({ registro, edicion, acceso, licenciaturas
     return actual ? { ...campo, imagen_url: actual.imagen_url, imagen_public_id: actual.imagen_public_id } : campo;
   });
   return <>
-    {registro.correo && <p className="break-words text-sm">{registro.correo}{registro.telefono ? ' · ' + registro.telefono : ''}</p>}
-    <dl className="grid items-start gap-3 sm:grid-cols-2">{campos.filter((campo) => campoActividadVisible(campo, registro.respuestas)).map((campo) => <div key={campo.clave}>
-      <dt className={'text-sm ' + tema.subtitle}>{campo.etiqueta}</dt>
+    {registro.correo && <p className="min-w-0 break-words text-sm">{registro.correo}{registro.telefono ? ' · ' + registro.telefono : ''}</p>}
+    <dl className="grid min-w-0 items-start gap-3 sm:grid-cols-2">{campos.filter((campo) => campoActividadVisible(campo, registro.respuestas)).map((campo) => <div key={campo.clave} className="min-w-0">
+      <dt className={'break-words text-sm ' + tema.subtitle}>{campo.etiqueta}</dt>
       <dd className="whitespace-pre-wrap break-words font-semibold">{campo.tipo === 'licenciatura' ? licenciaturas.find((item) => item.id_licenciatura === Number(registro.respuestas[campo.clave]))?.nombre || 'Sin especificar' : campo.tipo === 'fecha' && registro.respuestas[campo.clave] ? registro.respuestas[campo.clave].split('-').reverse().join('/') : registro.respuestas[campo.clave] ?? 'Sin especificar'}</dd>
       {mostrarImagenes && campo.imagen_url && <ImagenPregunta src={campo.imagen_url} alt={'Imagen para ' + campo.etiqueta} className="mt-2 h-28 w-full" />}
      </div>)}</dl>
      {mostrarImagenes && <ImagenesResumenActividad campos={campos} respuestas={registro.respuestas} />}
-    {registro.pedido?.lineas.length > 0 && <section className="rounded-xl border border-slate-400/25 p-4 space-y-2"><h4 className="font-bold">Tu pedido</h4>{registro.pedido.lineas.map((linea) => <p key={linea.id_producto + linea.talla} className="text-sm">{linea.cantidad} × {linea.nombre}{linea.talla ? ' · Talla ' + linea.talla : ''} · {dinero(linea.subtotal_centavos)}</p>)}<p className="font-bold">Total: {dinero(registro.pedido.total_centavos)} MXN</p><p className="text-sm">El pago se acuerda con el encargado.</p></section>}
-    {mostrarAportaciones && registro.aportaciones?.filter((aporte) => aporte.estado !== 'cancelada').map((aporte) => <p key={aporte.id_aportacion} className="text-sm">{aporte.nombre}: {Number(aporte.cantidad)} {aporte.unidad} · {aporte.estado}</p>)}
+    {registro.pedido?.lineas.length > 0 && <section className="min-w-0 rounded-xl border border-slate-400/25 p-4 space-y-2"><h4 className="break-words font-bold">Tu pedido</h4>{registro.pedido.lineas.map((linea) => <p key={linea.id_producto + linea.talla} className="break-words text-sm">{linea.cantidad} × {linea.nombre}{linea.talla ? ' · Talla ' + linea.talla : ''} · {dinero(linea.subtotal_centavos)}</p>)}<p className="font-bold">Total: {dinero(registro.pedido.total_centavos)} MXN</p><p className="text-sm">El pago se acuerda con el encargado.</p></section>}
+    {mostrarAportaciones && registro.aportaciones?.filter((aporte) => aporte.estado !== 'cancelada').map((aporte) => <p key={aporte.id_aportacion} className="break-words text-sm">{aporte.nombre}: {Number(aporte.cantidad)} {aporte.unidad} · {aporte.estado}</p>)}
     <DocumentoMisiones id={registro.codigo_firmado_id} acceso={acceso} nombre="codigo-conducta-firmado.pdf">Descargar PDF firmado</DocumentoMisiones>
   </>;
 }
