@@ -4,6 +4,7 @@ import { authenticate } from '../middleware/auth.js';
 import { ROL_ADMIN, ROL_COORDINACION } from '../constants/roles.js';
 import { registrarHistorial } from '../lib/audit.js';
 import { validarParamsEnteros } from '../lib/validarId.js';
+import { diagnosticarEnvio } from '../lib/envioDiagnostico.js';
 
 const router = Router();
 
@@ -37,15 +38,17 @@ router.get('/activa', authenticate, async (req, res) => {
 });
 
 // Crea una nueva inscripción (con validaciones de cupo y duplicados)
-router.post('/', authenticate, async (req, res) => {
+router.post('/', authenticate, diagnosticarEnvio({ prefijo: '[INSCRIPCION]', flujo: 'inscripcion_club' }), async (req, res) => {
   try {
     const { id_club } = req.body;
 
     if (!id_club) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'id_club_requerido' });
       return res.status(400).json({ error: 'ID del club es obligatorio' });
     }
 
     if (req.user.id_rol === ROL_ADMIN || req.user.id_rol === ROL_COORDINACION) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'rol_no_permitido', id_club: Number(id_club) });
       return res.status(403).json({ error: 'Los administradores no pueden inscribirse a clubes' });
     }
 
@@ -55,6 +58,7 @@ router.post('/', authenticate, async (req, res) => {
     );
 
     if (clubResult.rows.length === 0) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'club_no_disponible', id_club: Number(id_club) });
       return res.status(404).json({ error: 'Club no disponible' });
     }
 
@@ -66,6 +70,7 @@ router.post('/', authenticate, async (req, res) => {
     );
 
     if (activa.rows.length > 0) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'inscripcion_activa', id_club: Number(id_club) });
       return res.status(400).json({ error: 'Ya tienes una inscripción activa' });
     }
 
@@ -77,6 +82,7 @@ router.post('/', authenticate, async (req, res) => {
     );
 
     if (parseInt(cupoResult.rows[0].count) >= clubResult.rows[0].cupo_maximo) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'cupo_lleno', id_club: Number(id_club) });
       return res.status(400).json({ error: 'El club ha alcanzado su cupo máximo' });
     }
 
@@ -87,8 +93,13 @@ router.post('/', authenticate, async (req, res) => {
       [req.user.id, id_club]
     );
 
+    res.locals.registrarEnvio('guardado', {
+      id_club: Number(id_club),
+      id_inscripcion: result.rows[0].id_inscripcion,
+    });
     res.status(201).json(result.rows[0]);
   } catch (err) {
+    res.locals.registrarEnvio('fallido', err.code ? { codigo_sql: err.code } : {});
     console.error('Error al crear inscripción:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
   }

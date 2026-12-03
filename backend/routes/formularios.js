@@ -6,6 +6,7 @@ import { registrarHistorial } from '../lib/audit.js';
 import { calcularEstadoClub } from '../lib/estadoClub.js';
 import { limitadorFormularios } from '../lib/rateLimits.js';
 import { validarParamsEnteros } from '../lib/validarId.js';
+import { diagnosticarEnvio } from '../lib/envioDiagnostico.js';
 
 const router = Router();
 
@@ -120,7 +121,7 @@ router.get('/mis-postulaciones', authenticate, requireRole(1), async (req, res) 
 // 5 postulaciones/hora por usuario autenticado (H5a): complementa el límite
 // de negocio de 3 postulaciones por convocatoria y frena el spam automatizado
 // desde una cuenta real. IP no sirve como clave por el NAT del campus.
-router.post('/', authenticate, requireRole(1), limitadorFormularios, async (req, res) => {
+router.post('/', authenticate, requireRole(1), diagnosticarEnvio({ prefijo: '[FORMULARIO]', flujo: 'formulario_club' }), limitadorFormularios, async (req, res) => {
   try {
     let {
       id_club,
@@ -135,6 +136,7 @@ router.post('/', authenticate, requireRole(1), limitadorFormularios, async (req,
     } = req.body;
 
     if (!respuestas_extra || typeof respuestas_extra !== 'object' || Array.isArray(respuestas_extra)) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'respuestas_no_objeto' });
       return res.status(400).json({ error: 'Las respuestas adicionales deben tener formato de objeto' });
     }
 
@@ -153,6 +155,7 @@ router.post('/', authenticate, requireRole(1), limitadorFormularios, async (req,
     }
 
     if (!id_club || !nombre_completo || !matricula || !id_licenciatura || !cuatrimestre || !telefono_contacto || !motivo_ingreso) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'campos_incompletos' });
       return res.status(400).json({ error: 'Todos los campos obligatorios deben estar llenos' });
     }
 
@@ -162,6 +165,7 @@ router.post('/', authenticate, requireRole(1), limitadorFormularios, async (req,
     // Mismo motivo que con la matrícula: no confío en el id que manda el cliente.
     id_licenciatura = Number(id_licenciatura);
     if (!Number.isInteger(id_licenciatura) || id_licenciatura <= 0) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'licenciatura_invalida' });
       return res.status(400).json({ error: 'Selecciona una licenciatura válida' });
     }
 
@@ -170,6 +174,7 @@ router.post('/', authenticate, requireRole(1), limitadorFormularios, async (req,
       [id_licenciatura],
     );
     if (licenciaturaValida.rows.length === 0) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'licenciatura_inexistente' });
       return res.status(400).json({ error: 'La licenciatura seleccionada no existe' });
     }
 
@@ -184,10 +189,12 @@ router.post('/', authenticate, requireRole(1), limitadorFormularios, async (req,
       );
       if (existente.rows.length === 0) {
         await client.query('ROLLBACK');
+        res.locals.registrarEnvio('rechazado', { motivo: 'club_no_existe' });
         return res.status(404).json({ error: 'El club no existe' });
       }
       if (existente.rows[0].id_estatus_club !== 1) {
         await client.query('ROLLBACK');
+        res.locals.registrarEnvio('rechazado', { motivo: 'club_no_disponible', id_club: Number(id_club) });
         return res.status(400).json({ error: 'El club no está disponible para inscripciones' });
       }
 
@@ -226,6 +233,7 @@ router.post('/', authenticate, requireRole(1), limitadorFormularios, async (req,
 
       if (estadoCalculado !== 'abierto' || !cicloActual) {
         await client.query('ROLLBACK');
+        res.locals.registrarEnvio('rechazado', { motivo: 'convocatoria_cerrada', id_club: Number(id_club) });
         return res.status(400).json({ error: 'La convocatoria de este club no está abierta. No se aceptan nuevas postulaciones.' });
       }
 
@@ -245,20 +253,24 @@ router.post('/', authenticate, requireRole(1), limitadorFormularios, async (req,
         const pregunta = preguntasPorId.get(clave);
         if (!/^\d+$/.test(clave) || !pregunta) {
           await client.query('ROLLBACK');
+          res.locals.registrarEnvio('rechazado', { motivo: 'pregunta_invalida', id_club: Number(id_club) });
           return res.status(400).json({ error: `La pregunta ${clave} no existe, no pertenece al club o ya no está activa` });
         }
         if (valor !== null && typeof valor !== 'string' && typeof valor !== 'number') {
           await client.query('ROLLBACK');
+          res.locals.registrarEnvio('rechazado', { motivo: 'respuesta_invalida', id_club: Number(id_club) });
           return res.status(400).json({ error: `La respuesta para "${pregunta.etiqueta}" no es válida` });
         }
         const texto = valor == null ? '' : String(valor).trim();
         if (pregunta.obligatorio && !texto) {
           await client.query('ROLLBACK');
+          res.locals.registrarEnvio('rechazado', { motivo: 'respuesta_obligatoria_faltante', id_club: Number(id_club) });
           return res.status(400).json({ error: `Responde la pregunta obligatoria: ${pregunta.etiqueta}` });
         }
         if (!texto) continue;
         if (pregunta.tipo === 'seleccion' && !(pregunta.configuracion?.opciones || []).includes(texto)) {
           await client.query('ROLLBACK');
+          res.locals.registrarEnvio('rechazado', { motivo: 'opcion_no_permitida', id_club: Number(id_club) });
           return res.status(400).json({ error: `La respuesta para "${pregunta.etiqueta}" no está entre las opciones permitidas` });
         }
         if (pregunta.tipo === 'numero') {
@@ -267,11 +279,13 @@ router.post('/', authenticate, requireRole(1), limitadorFormularios, async (req,
               || (pregunta.configuracion?.min != null && numero < Number(pregunta.configuracion.min))
               || (pregunta.configuracion?.max != null && numero > Number(pregunta.configuracion.max))) {
             await client.query('ROLLBACK');
+            res.locals.registrarEnvio('rechazado', { motivo: 'numero_fuera_de_rango', id_club: Number(id_club) });
             return res.status(400).json({ error: `La respuesta numérica para "${pregunta.etiqueta}" está fuera del rango permitido` });
           }
         }
         if (pregunta.tipo === 'fecha' && !/^\d{4}-\d{2}-\d{2}$/.test(texto)) {
           await client.query('ROLLBACK');
+          res.locals.registrarEnvio('rechazado', { motivo: 'fecha_invalida', id_club: Number(id_club) });
           return res.status(400).json({ error: `La fecha para "${pregunta.etiqueta}" no es válida` });
         }
       }
@@ -279,6 +293,7 @@ router.post('/', authenticate, requireRole(1), limitadorFormularios, async (req,
         const respuesta = respuestas_extra[pregunta.id_pregunta];
         if (pregunta.obligatorio && (respuesta == null || String(respuesta).trim() === '')) {
           await client.query('ROLLBACK');
+          res.locals.registrarEnvio('rechazado', { motivo: 'respuesta_obligatoria_faltante', id_club: Number(id_club) });
           return res.status(400).json({ error: `Responde la pregunta obligatoria: ${pregunta.etiqueta}` });
         }
       }
@@ -291,6 +306,7 @@ router.post('/', authenticate, requireRole(1), limitadorFormularios, async (req,
       );
       if (activa.rows.length > 0) {
         await client.query('ROLLBACK');
+        res.locals.registrarEnvio('rechazado', { motivo: 'inscripcion_activa' });
         return res.status(400).json({ error: 'Ya tienes una inscripción activa en un club' });
       }
 
@@ -301,6 +317,7 @@ router.post('/', authenticate, requireRole(1), limitadorFormularios, async (req,
       );
       if (duplicado.rows.length > 0) {
         await client.query('ROLLBACK');
+        res.locals.registrarEnvio('rechazado', { motivo: 'duplicado', id_club: Number(id_club) });
         return res.status(400).json({ error: 'Ya enviaste un formulario para este club' });
       }
 
@@ -322,6 +339,7 @@ router.post('/', authenticate, requireRole(1), limitadorFormularios, async (req,
       );
       if (parseInt(totalFormularios.rows[0].total, 10) >= LIMITE_POSTULACIONES) {
         await client.query('ROLLBACK');
+        res.locals.registrarEnvio('rechazado', { motivo: 'limite_postulaciones' });
         return res.status(400).json({ error: `Has alcanzado el límite de ${LIMITE_POSTULACIONES} postulaciones` });
       }
 
@@ -360,6 +378,11 @@ router.post('/', authenticate, requireRole(1), limitadorFormularios, async (req,
 
       await client.query('COMMIT');
 
+      res.locals.registrarEnvio('guardado', {
+        id_club: Number(id_club),
+        id_formulario: result.rows[0].id_formulario,
+        total: Object.keys(respuestas_extra).length,
+      });
       res.status(201).json({
         message: 'Formulario enviado correctamente',
         formulario: result.rows[0],
@@ -372,8 +395,10 @@ router.post('/', authenticate, requireRole(1), limitadorFormularios, async (req,
     }
   } catch (err) {
     if (err.code === '23505' && err.constraint === 'uq_formulario_alumno_club_ciclo') {
+      res.locals.registrarEnvio('rechazado', { motivo: 'duplicado' });
       return res.status(409).json({ error: 'Ya enviaste un formulario para este club en este ciclo' });
     }
+    res.locals.registrarEnvio('fallido', err.code ? { codigo_sql: err.code } : {});
     console.error('Error al crear formulario:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
   }

@@ -26,7 +26,7 @@ Clubes y actividades comparten publicaciones con una descripción y hasta diez i
 
 Las ediciones con inscripciones tienen **Pase de lista**: el encargado obtiene un QR y un código de ocho caracteres; los inscritos confirmados registran una sola asistencia durante todas las fechas de la edición, también desde **Mis actividades**. La lista se actualiza automáticamente y permite correcciones manuales con motivo e historial. Una cancelación de inscripción conserva la asistencia previa. Para actualizar una base ya unificada, aplicar manualmente `backend/migrations/migrate-actividades-asistencia.sql` antes de desplegar; una instalación nueva lo incluye en `schema.sql`. Véase [operación del pase de lista](docs/ACTIVIDADES.md#pase-de-lista).
 
-Para estudiar el cambio de la base de datos, consulta la [guía con diagrama, ejemplos y preguntas de repaso](docs/GUIA-BASE-DATOS-CLUBS-ACTIVIDADES.md) y las [consultas SQL de solo lectura](docs/sql/estudiar-catalogo.sql).
+Para estudiar el cambio de la base de datos, consulta la [guía con diagrama, ejemplos y preguntas de repaso](docs/GUIA-BASE-DATOS-CLUBS-ACTIVIDADES.md) y las [consultas SQL de solo lectura](docs/sql/estudiar-catalogo.sql). Para seguir los envíos de usuarios (respuestas de encuestas, formularios de club, inscripciones y reportes), véase [logs de envíos](docs/LOGS-ENVIOS.md).
 
 ---
 
