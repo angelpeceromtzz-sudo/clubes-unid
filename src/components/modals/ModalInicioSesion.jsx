@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAutenticacion } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { api } from '../../services/api';
@@ -28,6 +28,14 @@ import {
   validarNombreOtp,
 } from '../../utils/nombreOtp';
 import { validarCorreo } from '../../utils/validacionRegistro';
+import {
+  guardarDocumentoLeido,
+  guardarMetodoPendiente,
+  leerDocumentosLeidos,
+  leerMetodoPendiente,
+  limpiarEstadoLegalTemporal,
+  limpiarMetodoPendiente,
+} from '../../utils/consentimientoLegal';
 
 const OTP_HABILITADO = esOtpHabilitado(import.meta.env.VITE_AUTH_OTP_ENABLED);
 
@@ -80,16 +88,17 @@ function IndicadorEspera({ segundos, prefijo = 'Podrás solicitar otro código e
   );
 }
 
-function CheckboxesLegales({ esOscuro, terminos, privacidad, onTerminos, onPrivacidad }) {
+function CheckboxesLegales({ esOscuro, terminos, privacidad, rutaOrigen, onTerminos, onPrivacidad, onLeido }) {
+  const estadoDocumento = { desdeLogin: true, rutaOrigen };
   return (
     <div className={`space-y-1.5 rounded-xl border p-2.5 ${esOscuro ? 'border-slate-700/70 bg-slate-800/30' : 'border-slate-200 bg-slate-50'}`}>
-      <label className={`flex items-start gap-2 text-xs leading-snug ${esOscuro ? 'text-slate-300' : 'text-slate-600'}`}>
-        <input type="checkbox" checked={terminos} onChange={(evento) => onTerminos(evento.target.checked)} className="mt-0.5 accent-amber-400" />
-        <span>Acepto los <Link to="/terminos" target="_blank" rel="noopener noreferrer" className="font-bold text-amber-500 underline">Términos y condiciones</Link>.</span>
+      <label className={`flex cursor-pointer items-start gap-2 text-xs leading-snug ${esOscuro ? 'text-slate-300' : 'text-slate-600'}`}>
+        <input type="checkbox" checked={terminos} onChange={(evento) => onTerminos(evento.target.checked)} className="mt-0.5 cursor-pointer accent-amber-400" />
+        <span>Acepto los <Link to="/terminos" state={estadoDocumento} onClick={(evento) => { evento.stopPropagation(); onLeido('terminos'); }} className="cursor-pointer font-bold text-amber-500 underline">Términos y condiciones</Link>.</span>
       </label>
-      <label className={`flex items-start gap-2 text-xs leading-snug ${esOscuro ? 'text-slate-300' : 'text-slate-600'}`}>
-        <input type="checkbox" checked={privacidad} onChange={(evento) => onPrivacidad(evento.target.checked)} className="mt-0.5 accent-amber-400" />
-        <span>He leído y acepto el <Link to="/privacidad" target="_blank" rel="noopener noreferrer" className="font-bold text-amber-500 underline">Aviso de privacidad</Link>.</span>
+      <label className={`flex cursor-pointer items-start gap-2 text-xs leading-snug ${esOscuro ? 'text-slate-300' : 'text-slate-600'}`}>
+        <input type="checkbox" checked={privacidad} onChange={(evento) => onPrivacidad(evento.target.checked)} className="mt-0.5 cursor-pointer accent-amber-400" />
+        <span>He leído y acepto el <Link to="/privacidad" state={estadoDocumento} onClick={(evento) => { evento.stopPropagation(); onLeido('privacidad'); }} className="cursor-pointer font-bold text-amber-500 underline">Aviso de privacidad</Link>.</span>
       </label>
     </div>
   );
@@ -111,6 +120,7 @@ function CheckboxRecordarCuenta({ esOscuro, checked, onChange }) {
 
 export function ModalInicioSesion({ onClose, onAceptarLegal }) {
   const { modoOscuro } = useTheme();
+  const location = useLocation();
   const { iniciarSesion, iniciarSesionOtp } = useAutenticacion();
   const [vista, setVista] = useState(VISTA.OPCIONES);
   const [correo, setCorreo] = useState('');
@@ -128,15 +138,16 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
   const [cargandoOtp, setCargandoOtp] = useState(false);
   const [cooldownReenvio, setCooldownReenvio] = useState(0);
   const [cooldownVerificacion, setCooldownVerificacion] = useState(0);
-  const [terminosOtp, setTerminosOtp] = useState(false);
-  const [privacidadOtp, setPrivacidadOtp] = useState(false);
+  const [terminosOtp, setTerminosOtp] = useState(() => leerDocumentosLeidos().terminos);
+  const [privacidadOtp, setPrivacidadOtp] = useState(() => leerDocumentosLeidos().privacidad);
   const [recordarCuenta, setRecordarCuenta] = useState(false);
-  const [metodoPendiente, setMetodoPendiente] = useState('');
-  const [solicitoAceptarLegal, setSolicitoAceptarLegal] = useState(false);
+  const [metodoPendiente, setMetodoPendiente] = useState(() => leerMetodoPendiente());
+  const [solicitoAceptarLegal, setSolicitoAceptarLegal] = useState(() => Boolean(leerMetodoPendiente()));
   const [autenticadoPendienteLegal, setAutenticadoPendienteLegal] = useState(false);
   const [guardandoLegal, setGuardandoLegal] = useState(false);
   const peticionOtpRef = useRef(false);
   const esOscuro = modoOscuro;
+  const rutaOrigen = `${location.pathname}${location.search}`;
   const documentosAceptados = terminosOtp && privacidadOtp;
   const hayCuentaAtras = cooldownReenvio > 0 || cooldownVerificacion > 0;
 
@@ -177,6 +188,7 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
     setSolicitoAceptarLegal(false);
     setAutenticadoPendienteLegal(false);
     setGuardandoLegal(false);
+    limpiarEstadoLegalTemporal();
     onClose();
   }
 
@@ -209,6 +221,7 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
   function elegirMetodo(metodo) {
     if (!documentosAceptados) {
       setMetodoPendiente(metodo);
+      guardarMetodoPendiente(metodo);
       setSolicitoAceptarLegal(true);
       setError('');
       document.getElementById('login-legal-consent')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -216,13 +229,23 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
     }
 
     setMetodoPendiente('');
+    limpiarMetodoPendiente();
     setSolicitoAceptarLegal(false);
     setError('');
     if (metodo === 'otp') irAOtpCorreo();
     else setVista(VISTA.LOCAL);
   }
 
+  // Marca el documento como leído al abrirlo desde el enlace. No avanza de
+  // vista: eso lo hace aceptarDocumento cuando ambos están marcados.
+  function marcarDocumentoLeido(campo) {
+    if (campo === 'terminos') setTerminosOtp(true);
+    else setPrivacidadOtp(true);
+    guardarDocumentoLeido(campo, true);
+  }
+
   function aceptarDocumento(campo, valor) {
+    guardarDocumentoLeido(campo, valor);
     if (campo === 'terminos') setTerminosOtp(valor);
     else setPrivacidadOtp(valor);
 
@@ -233,6 +256,7 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
 
     setVista(metodoPendiente === 'otp' ? VISTA.OTP_CORREO : VISTA.LOCAL);
     setMetodoPendiente('');
+    limpiarMetodoPendiente();
     setSolicitoAceptarLegal(false);
     setError('');
     setCodigo('');
@@ -652,8 +676,10 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
               esOscuro={esOscuro}
               terminos={terminosOtp}
               privacidad={privacidadOtp}
+              rutaOrigen={rutaOrigen}
               onTerminos={(valor) => aceptarDocumento('terminos', valor)}
               onPrivacidad={(valor) => aceptarDocumento('privacidad', valor)}
+              onLeido={marcarDocumentoLeido}
             />
             {solicitoAceptarLegal && !documentosAceptados && (
               <p role="status" className={`text-xs font-medium ${esOscuro ? 'text-amber-300' : 'text-amber-700'}`}>

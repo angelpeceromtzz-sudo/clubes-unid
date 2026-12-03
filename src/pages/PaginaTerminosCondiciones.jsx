@@ -1,10 +1,11 @@
 import { useTheme } from '../contexts/ThemeContext';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { BarraGeneral } from '../components/layout/barra-navegacion/BarraGeneral';
 import { PiePagina } from '../components/layout/PiePagina';
 
 export default function PaginaTerminosCondiciones() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { modoOscuro } = useTheme();
   const logoTo = location.state?.rutaOrigen || '/';
   const oscuro = modoOscuro;
@@ -13,6 +14,17 @@ export default function PaginaTerminosCondiciones() {
     <main className={oscuro ? 'bg-[#0b111e] text-white' : 'bg-slate-50 text-slate-900'}>
       <BarraGeneral logoTo={logoTo} />
       <section className="max-w-4xl mx-auto px-6 sm:px-8 py-12 sm:py-16 space-y-8">
+        {location.state?.desdeLogin && (
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-widest transition-colors ${
+              oscuro ? 'bg-amber-400/10 text-amber-300 hover:bg-amber-400/20' : 'bg-amber-600/10 text-amber-700 hover:bg-amber-600/20'
+            }`}
+          >
+            <span aria-hidden="true">←</span> Volver al inicio de sesión
+          </button>
+        )}
         <div>
           <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Términos y Condiciones de Uso de Clubs UNID</h1>
           <p className={`mt-2 text-sm ${oscuro ? 'text-slate-400' : 'text-slate-500'}`}>Última actualización: 29 de noviembre de 2026</p>
