@@ -21,9 +21,9 @@ function formatearFiltro(clave, valor, listas) {
 export function Filtro({ label, value, onChange, children }) {
   const { labelCls, selectCls } = useTheme();
   return (
-    <label className="flex flex-col gap-1.5 min-w-[160px] flex-1">
+    <label className="flex w-full min-w-0 flex-1 flex-col gap-1.5 sm:min-w-[9rem]">
       <span className={labelCls}>{label}</span>
-      <select className={`${selectCls} text-sm`} value={value} onChange={onChange}>
+      <select className={`${selectCls} w-full text-sm`} value={value} onChange={onChange}>
         {children}
       </select>
     </label>
@@ -52,12 +52,12 @@ export function ContenedorFiltros({ titulo, children, etiquetas, listas, onResta
   return (
     <div className={`${cardCls} border rounded-2xl p-4`}>
       <h3 className={`text-sm font-black uppercase tracking-wider mb-3 ${modoOscuro ? 'text-white' : 'text-slate-900'}`}>{titulo}</h3>
-      <div className="flex flex-col sm:flex-row gap-3 items-end">
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         {children}
         <button
           type="button"
           onClick={onRestablecer}
-          className="text-sm font-medium text-blue-500 hover:text-blue-600 self-end sm:mb-2.5 cursor-pointer"
+          className="cursor-pointer self-start text-left text-sm font-medium text-blue-500 hover:text-blue-600 sm:mb-2.5 sm:ml-auto sm:self-end"
         >
           {textoRestablecer}
         </button>

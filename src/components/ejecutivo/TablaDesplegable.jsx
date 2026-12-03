@@ -18,7 +18,7 @@ export function TablaDesplegable({ titulo, subtitulo, children, abiertoInicial =
       </button>
       {subtitulo && !abierto && <p className={`text-xs mt-1 ${modoOscuro ? 'text-slate-500' : 'text-slate-400'}`}>{subtitulo}</p>}
       {abierto && (
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-3 overflow-x-auto overscroll-x-contain" role="region" tabIndex={0} aria-label={`${titulo}${subtitulo ? `, ${subtitulo}` : ''}`}>
           {children}
         </div>
       )}
