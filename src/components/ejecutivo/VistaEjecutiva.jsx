@@ -107,6 +107,17 @@ export function VistaEjecutiva({ d }) {
         </div>
       </div>
 
+      {d.avisoParcial && (
+        <div role="status" className={`flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-xs ${modoOscuro ? 'border-amber-500/25 bg-amber-500/10 text-amber-200' : 'border-amber-300 bg-amber-50 text-amber-800'}`}>
+          <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
+          <span className="min-w-0 flex-1">{d.avisoParcial}</span>
+          <button type="button" onClick={d.recargar}
+            className="cursor-pointer rounded-full border border-current px-3 py-1 font-bold hover:opacity-80">
+            Reintentar
+          </button>
+        </div>
+      )}
+
       <Tabs value={tab} onValueChange={(valor) => { setTab(valor); setAviso(null); }} className="w-full">
         <TabsList aria-label="Secciones de estadísticas" className={`min-w-0! max-w-full! flex h-auto! w-full! justify-start! gap-1 overflow-x-auto overscroll-x-contain snap-x snap-mandatory rounded-xl! border p-1.5! ${modoOscuro ? 'bg-slate-900/60 border-slate-700/50' : 'bg-slate-100 border-slate-200'}`}>
           {Object.keys(TITULOS_REPORTE).map((clave) => <TabsTrigger key={clave} value={clave} disabled={Boolean(exportando)}
