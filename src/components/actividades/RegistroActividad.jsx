@@ -5,7 +5,7 @@ import { useLicenciaturas } from '../../hooks/useLicenciaturas';
 import { actividadService } from '../../services/actividad.service';
 import { validarRespuestasActividad, validarAportacionesActividad, camposRegistroTrineo, cotizarCamisaTrineo, validarContactoInvitado } from '../../../shared/actividades';
 import { BotonAccion } from '../ui/BotonAccion';
-import { EstadoActividad } from './ActividadUI';
+import { EncabezadoParticipante, EstadoActividad } from './ActividadUI';
 import { RegistroMisiones } from './RegistroMisiones';
 import { ResumenCartaTrineo, SelectorCartaTrineo } from './CartaTrineo';
 import { CampoRegistroActividad } from './CampoRegistroActividad';
@@ -91,7 +91,7 @@ function RegistroActividadAnterior({ edicion, registro, onGuardado, invitado = f
   }
 
   if (!editando && confirmado) return <section className="space-y-4" aria-label="Tu inscripción">
-     <EstadoActividad estado="confirmado" /><p className="font-bold">{registro.nombre_completo} · {invitado ? 'Invitado' : 'Matrícula ' + registro.matricula}</p>
+      <EncabezadoParticipante registro={registro} invitado={invitado} />
      {invitado && registro.correo && <p className="text-sm">{registro.correo}{registro.telefono ? ' · ' + registro.telefono : ''}</p>}
      <ResumenCartaTrineo carta={registro.carta} />
      {muestraCartas && !registro.carta && <p className="text-sm text-amber-700 dark:text-amber-300">Este registro anterior no tiene carta vinculada.{!regaloRecibido && abierta ? ' Edita tu registro para elegir al niño de tu carta.' : ' Consulta al encargado para revisar tu aportación.'}</p>}
