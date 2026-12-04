@@ -1,10 +1,8 @@
 /* Splash screen estilo Netflix: logo grande centrado que se anima hacia su posición final en el navbar. Solo se muestra en carga inicial. */
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import logoUnid from '../../assets/logo-unid.svg';
 
-// El mismo PNG transparente que usa el navbar: el FLIP termina sin cambio de
-// imagen. El SVG anterior tenía resto de fondo blanco.
-const LOGO_LOBO = '/branding/lobounid.png';
 const SPLASH_KEY = 'splash-visto';
 
 // ── Timing ──────────────────────────────────────────────
@@ -110,7 +108,7 @@ export function SplashScreen({ authReady, clubesLoading, onFinish }) {
       <div className="relative flex items-center justify-center h-full">
         <img draggable={false}
           ref={logoRef}
-          src={LOGO_LOBO}
+          src={logoUnid}
           alt="Logo"
           className="w-40 h-40"
           style={{ animation: 'splashIn 0.5s ease-out' }}
