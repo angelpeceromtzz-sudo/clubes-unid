@@ -72,7 +72,10 @@ export function HeroClub({
 
   const identidad = (
     <>
-      <div className="flex flex-wrap items-center gap-2 mb-3">
+      <h1 className={`text-3xl md:text-4xl font-black leading-tight ${c.title}`}>
+        {club.nombre_club}
+      </h1>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
         <span className={`text-[10px] uppercase tracking-widest font-bold px-2 py-0.5 rounded-full border ${clasesBadge(club.categoria, modoOscuro)}`}>
           {club.categoria}
         </span>
@@ -107,9 +110,6 @@ export function HeroClub({
           </span>
         )}
       </div>
-      <h1 className={`text-3xl md:text-4xl font-black leading-tight ${c.title}`}>
-        {club.nombre_club}
-      </h1>
     </>
   );
 
