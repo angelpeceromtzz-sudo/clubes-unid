@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['pwa-icon.png', 'theme-init.js'],
+        includeAssets: ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'theme-init.js'],
         manifest: {
           name: 'Clubs UNID',
           short_name: 'ClubsUNID',
@@ -27,8 +27,9 @@ export default defineConfig(({ mode }) => {
           start_url: '/',
           lang: 'es-MX',
           icons: [
-            { src: '/pwa-icon.png', sizes: '512x512', type: 'image/png' },
-            { src: '/pwa-icon.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+            { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+            { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
         workbox: {

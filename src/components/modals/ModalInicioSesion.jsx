@@ -544,11 +544,13 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
     <ModalBase
       show={true}
       onClose={cerrarModal}
-      maxWidth="max-w-md"
+      maxWidth="max-w-lg"
       panelClassName={`${
         esOscuro ? 'bg-[#0e162c] border border-slate-700/30' : 'bg-white border border-slate-200/70 shadow-sm'
       }`}
-      innerClassName="max-h-[92vh] overflow-y-auto overscroll-contain p-4 sm:p-6 scrollbar-amber"
+      innerClassName={`max-h-[92vh] overflow-y-auto overscroll-contain p-4 sm:p-6 scrollbar-amber ${
+        vista === VISTA.OTP_CORREO ? 'min-h-[70vh]' : ''
+      }`}
     >
       {vista === VISTA.OPCIONES ? (
         <div className="flex items-start justify-between gap-4 mb-4">
