@@ -10,7 +10,7 @@ import { PiePagina } from './components/layout/PiePagina';
 import { ModalInicioSesion } from './components/modals/ModalInicioSesion';
 import { ModalNoticias } from './components/noticias/ModalNoticias';
 import { ModalActualizaciones } from './components/noticias/ModalActualizaciones';
-import { ModalConfirmacion } from './components/ui/ModalConfirmacion';
+import { ModalCerrarSesion } from './components/ui/ModalCerrarSesion';
 import { NavegacionInferiorMovil } from './components/layout/paneles-navegacion/NavegacionInferiorMovil';
 import { RutaProtegida } from './components/layout/RutaProtegida';
 import { PanelAlumno } from './pages/PanelAlumno';
@@ -208,7 +208,6 @@ function App() {
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
   const [confirmarLogout, setConfirmarLogout] = useState(false);
-  const [confirmarOlvidarDispositivo, setConfirmarOlvidarDispositivo] = useState(false);
   const [catalogoKey] = useState(0);
   const [heroVisible, setHeroVisible] = useState(true);
   const [splashDone, setSplashDone] = useState(false);
@@ -379,7 +378,7 @@ function App() {
     } finally {
       navigate('/campus/campeche/portal');
       setMenuAbierto(false);
-      setConfirmarOlvidarDispositivo(false);
+      setConfirmarLogout(false);
     }
   }
 
@@ -541,7 +540,6 @@ return (
           user={usuario}
           onLoginClick={handleLoginClick}
           onLogout={() => setConfirmarLogout(true)}
-          onForgetDevice={() => setConfirmarOlvidarDispositivo(true)}
           onPanelClick={irAPanel}
           mostrarFiltros={mostrarFiltros}
           mostrarNoticias={mostrarFiltros || esDetalleClubPortal || location.pathname === '/calendario' || location.pathname === '/admin/panel' || location.pathname === '/campus/campeche/alumno/panel' || location.pathname === '/campus/campeche/portal/responsable-de-club/panel' || /^\/usuarios\/\d+\/perfil$/.test(location.pathname)}
@@ -559,26 +557,11 @@ return (
       {!onboardingAbiertoEfectivo && estaAutenticado && !tutorialPendiente && !tutorialEnCurso && !(location.pathname === '/calendario' && new URLSearchParams(location.search).get('vista') === 'mural') && <ModalNoticias />}
       {!onboardingAbiertoEfectivo && estaAutenticado && <ModalActualizaciones onLoginClick={handleLoginClick} />}
 
-      <ModalConfirmacion
+      <ModalCerrarSesion
         show={confirmarLogout}
-        titulo="Cerrar sesión"
-        mensaje="¿Seguro que quieres cerrar sesión?"
-        textoConfirmar="Cerrar sesión"
-        textoCancelar="Cancelar"
-        tamanoTextoBoton="text-xs"
-        onConfirmar={handleLogout}
-        onCancelar={() => setConfirmarLogout(false)}
-      />
-
-      <ModalConfirmacion
-        show={confirmarOlvidarDispositivo}
-        titulo="Olvidar este dispositivo"
-        mensaje="Se cerrará la sesión y tendrás que introducir un código OTP la próxima vez que inicies sesión en este navegador."
-        textoConfirmar="Cerrar sesión y olvidar"
-        textoCancelar="Cancelar"
-        tamanoTextoBoton="text-xs"
-        onConfirmar={handleForgetDevice}
-        onCancelar={() => setConfirmarOlvidarDispositivo(false)}
+        onClose={() => setConfirmarLogout(false)}
+        onCerrarSesion={handleLogout}
+        onOlvidarDispositivo={handleForgetDevice}
       />
 
       {showLogin && (

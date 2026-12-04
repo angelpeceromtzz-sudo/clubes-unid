@@ -45,18 +45,12 @@ export const DECISIONES_CORREO_ONBOARDING = Object.freeze([
   { valor: 'rechazar', etiqueta: 'No, no quiero recibir correos opcionales' },
 ]);
 
-// Opcionales visibles: convocatorias, eventos, noticias, recordatorios.
-// 'mis_clubes' es legacy (no se muestra): si el alumno es miembro, las
-// comunicaciones de su club llegan por el canal operativo; si no es miembro,
-// no recibe notificaciones de clubes. Las convocatorias solo se envían si el
-// alumno NO pertenece a ningún club.
+// Opcionales visibles: eventos, noticias y recordatorios.
+// 'clubes_convocatorias' y 'mis_clubes' son legacy (no se muestran): los avisos
+// de apertura de convocatorias se eligen club por club con el botón
+// «Notificar» en la página del club. El backend sigue aceptando ambas claves
+// en false para no romper el contrato ni borrar preferencias históricas.
 export const TIPOS_CORREO_ONBOARDING = Object.freeze([
-  {
-    id: 'clubes_convocatorias',
-    titulo: 'Clubes y convocatorias',
-    descripcion: 'Nuevos clubes y convocatorias que coincidan con tus intereses (solo si no perteneces a un club).',
-    icono: 'trophy',
-  },
   {
     id: 'eventos',
     titulo: 'Eventos universitarios',

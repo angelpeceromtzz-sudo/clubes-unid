@@ -140,5 +140,48 @@ export function crearMailerResend({
         throw err;
       }
     },
+
+    // Correo genérico para avisos de la plataforma (por ejemplo, apertura de
+    // convocatorias). No sustituye al OTP: comparte proveedor y configuración.
+    async enviarCorreo({ correo, asunto, textoPlano, html }) {
+      if (errores.length > 0) {
+        throw noDisponible(
+          `Configuración Resend incompleta: ${errores.join('; ')}`,
+          'CORREO_RESEND_CONFIG',
+        );
+      }
+      const destinatario = texto(correo);
+      const asuntoValido = texto(asunto);
+      if (!destinatario || !asuntoValido) {
+        throw noDisponible('Correo o asunto inválido', 'CORREO_RESEND_DESTINATARIO');
+      }
+      const cuerpo = {
+        from: config.from,
+        to: [destinatario],
+        subject: asuntoValido,
+        text: typeof textoPlano === 'string' ? textoPlano : '',
+      };
+      if (typeof html === 'string' && html) cuerpo.html = html;
+
+      let respuesta;
+      try {
+        respuesta = await fetchImpl(URL_RESEND, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${config.apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(cuerpo),
+          signal: AbortSignal.timeout(espera),
+        });
+      } catch (err) {
+        throw noDisponible('No se pudo enviar el correo', 'CORREO_RESEND_RED');
+      }
+      if (!respuesta || !respuesta.ok) {
+        const err = noDisponible('No se pudo enviar el correo', 'CORREO_RESEND_HTTP');
+        err.status = Number.isInteger(respuesta?.status) ? respuesta.status : null;
+        throw err;
+      }
+    },
   };
 }

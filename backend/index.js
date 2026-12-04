@@ -38,6 +38,8 @@ import { cabecerasSeguridad } from './lib/securityHeaders.js';
 import { manejadorErroresGlobal } from './lib/errorHandler.js';
 import { verificarSecretosArranque } from './lib/secretos.js';
 import { mailer } from './lib/mailer.js';
+import pool from './db.js';
+import { revisarAvisosConvocatorias } from './lib/avisosConvocatorias.js';
 import { registrarConfiguracionOtp } from './lib/otpDiagnostico.js';
 import asistenciaRoutes from './routes/asistencia.js';
 import calendarioRoutes from './routes/calendario.js';
@@ -181,6 +183,15 @@ const servidor = app.listen(PORT, () => {
 
   console.log(`Servidor de Clubs UNID corriendo en puerto ${PORT}`);
   registrarConfiguracionOtp(mailer);
+
+  // Recordatorios de apertura de convocatorias. Se ejecuta poco después de
+  // arrancar y cada 10 minutos; la tabla de envíos evita duplicados aunque el
+  // proceso se reinicie o el servicio esté apagado en el momento exacto.
+  const intervaloAvisos = Number(process.env.AVISOS_CONVOCATORIAS_INTERVALO_MS) || 10 * 60 * 1000;
+  const revisarAvisos = () => revisarAvisosConvocatorias({ db: pool })
+    .catch((err) => console.error('No se pudieron revisar los avisos de convocatoria:', err?.message));
+  setTimeout(revisarAvisos, 15000).unref?.();
+  setInterval(revisarAvisos, intervaloAvisos).unref?.();
 });
 
 servidor.on('error', (err) => {
