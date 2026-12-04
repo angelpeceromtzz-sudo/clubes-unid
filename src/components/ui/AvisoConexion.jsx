@@ -12,15 +12,18 @@ export function AvisoConexion() {
   useEffect(() => {
     const mostrarSinConexion = () => setMotivo('offline');
     const mostrarSesionInvalida = () => setMotivo((actual) => actual || 'sesion');
+    const cerrarAvisoParaReautenticacion = () => setMotivo('');
 
     window.addEventListener('offline', mostrarSinConexion);
     window.addEventListener('clubsunid:sin-conexion', mostrarSinConexion);
     window.addEventListener('clubsunid:sesion-invalida', mostrarSesionInvalida);
+    window.addEventListener('clubsunid:reautenticacion-requerida', cerrarAvisoParaReautenticacion);
 
     return () => {
       window.removeEventListener('offline', mostrarSinConexion);
       window.removeEventListener('clubsunid:sin-conexion', mostrarSinConexion);
       window.removeEventListener('clubsunid:sesion-invalida', mostrarSesionInvalida);
+      window.removeEventListener('clubsunid:reautenticacion-requerida', cerrarAvisoParaReautenticacion);
     };
   }, []);
 

@@ -57,6 +57,17 @@ export function useInicializacionMsal({ onLoggedIn, onLoggedOut, onReady }) {
         else onLoggedOut?.();
       }
 
+      async function solicitarReautenticacion() {
+        const limpia = await clearSession({ epocaEsperada: epocaInicial, limpiarCuenta: true });
+        if (cancelado) return;
+        if (!limpia) {
+          await adoptarGanadoraOSalir();
+          return;
+        }
+        onLoggedOut?.();
+        window.dispatchEvent(new CustomEvent('clubsunid:reautenticacion-requerida'));
+      }
+
       async function persistirLogin(data) {
         const persistida = await iniciarSesionAlmacenada({ token: data.token, user: data.user }, {
           epocaEsperada: epocaInicial,
@@ -105,6 +116,8 @@ export function useInicializacionMsal({ onLoggedIn, onLoggedOut, onReady }) {
         const idSesion = sesion?.user?.id_usuario ?? sesion?.user?.id;
         const coincideCuentaConfiable = cuentaConfiable
           && (!idSesion || Number(cuentaConfiable.id_usuario) === Number(idSesion));
+        let renovacionDefinitivamenteRechazada = false;
+        let falloSinConexion = false;
 
         if (necesitaNuevaSesion && coincideCuentaConfiable) {
           try {
@@ -125,6 +138,8 @@ export function useInicializacionMsal({ onLoggedIn, onLoggedOut, onReady }) {
                 return;
               }
             }
+            renovacionDefinitivamenteRechazada = [401, 403].includes(Number(err?.status));
+            falloSinConexion = Number(err?.status) === 0;
             // api-core ya limpia de forma condicional un 401/403. No repetir
             // aquí esa limpieza: podría borrar el token nuevo de otra pestaña.
           }
@@ -167,15 +182,28 @@ export function useInicializacionMsal({ onLoggedIn, onLoggedOut, onReady }) {
             await adoptarGanadoraOSalir();
             return;
           }
-          // Si el token local venció pero no se pudo renovar, no descartamos
-          // la sesión ni dejamos que la ruta protegida rebote a la landing.
-          // La tarjeta global permite reintentar en esta misma URL.
-          if (sesion?.token && sesion?.user && (tokenExpirado || requiereRenovacion || forzarRenovacion)) {
-            const evento = typeof navigator !== 'undefined' && navigator.onLine === false
-              ? 'clubsunid:sin-conexion'
-              : 'clubsunid:sesion-invalida';
+          const sesionNecesitaAcceso = sesion?.token && sesion?.user
+            && (tokenExpirado || requiereRenovacion || forzarRenovacion);
+          if (sesionNecesitaAcceso && (
+            renovacionDefinitivamenteRechazada
+            || !coincideCuentaConfiable
+          )) {
+            await solicitarReautenticacion();
+            return;
+          }
+          // Si la renovación falló temporalmente, se conserva la sesión y la
+          // URL para que la tarjeta permita reintentar. El intento forzado se
+          // consume en este ciclo: la siguiente recarga será un intento nuevo.
+          if (sesionNecesitaAcceso) {
+            const sinConexion = falloSinConexion
+              || (typeof navigator !== 'undefined' && navigator.onLine === false);
+            const evento = sinConexion ? 'clubsunid:sin-conexion' : 'clubsunid:sesion-invalida';
             window.dispatchEvent(new CustomEvent(evento));
             await onLoggedIn?.({ user: sesion.user });
+            return;
+          }
+          if (forzarRenovacion) {
+            await solicitarReautenticacion();
             return;
           }
           if (tokenExpirado || requiereRenovacion) {
@@ -196,6 +224,7 @@ export function useInicializacionMsal({ onLoggedIn, onLoggedOut, onReady }) {
         console.error('[MSAL] Error en handleRedirectPromise:', err);
         registrarRegreso();
       } finally {
+        limpiarForzarRenovacion();
         if (!cancelado) onReady?.();
       }
     }

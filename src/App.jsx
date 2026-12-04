@@ -208,6 +208,15 @@ function App() {
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
   const [confirmarLogout, setConfirmarLogout] = useState(false);
+
+  useEffect(() => {
+    const abrirAcceso = () => {
+      setShowLogin(true);
+      navigate('/campus/campeche/portal', { replace: true });
+    };
+    window.addEventListener('clubsunid:reautenticacion-requerida', abrirAcceso);
+    return () => window.removeEventListener('clubsunid:reautenticacion-requerida', abrirAcceso);
+  }, [navigate]);
   const [catalogoKey] = useState(0);
   const [heroVisible, setHeroVisible] = useState(true);
   const [splashDone, setSplashDone] = useState(false);

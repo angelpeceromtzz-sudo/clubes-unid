@@ -194,6 +194,21 @@ test('un fallo de red emite el aviso global y conserva la sesión del navegador'
   assert.ok(eventos.includes('clubsunid:sin-conexion'));
 });
 
+test('una renovación rechazada elimina la confianza recordada sin borrar antes la sesión', async () => {
+  const token = tokenAntiguo(9);
+  await api.setSession(sesion(9, token));
+  guardarCuenta(9);
+  responderFetch = async () => new Response(JSON.stringify({ error: 'Este navegador necesita un nuevo código de acceso.' }), {
+    status: 401,
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+  await assert.rejects(api.renovarSesionConfiable(), (error) => error.status === 401);
+
+  assert.equal(api.getToken(), token);
+  assert.equal(api.obtenerCuentaConfiable(), null);
+});
+
 test('la validación y persistencia de renovación son atómicas frente a login cross-tab', async () => {
   const tokenA = tokenAntiguo(1);
   const tokenRenovadoA = tokenVigente(1);
