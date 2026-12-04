@@ -103,6 +103,7 @@
 }
 
 /* Variante pills bajo la portada del club (solo mobile). */
+.reacciones-catalogo--compacto { display: inline-flex; }
 .reacciones-catalogo--compacto .reacciones-catalogo__fila { gap: 0.5rem; flex-wrap: wrap; }
 .reacciones-catalogo--compacto .reaccion-catalogo {
   flex-direction: row;

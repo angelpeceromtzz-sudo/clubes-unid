@@ -113,7 +113,7 @@ export function HeroClub({
     </>
   );
 
-  const clasePill = `inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition cursor-pointer ${
+  const clasePill = `inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-bold transition cursor-pointer ${
     modoOscuro ? 'border-slate-600 bg-slate-800 text-slate-200' : 'border-slate-200 bg-white text-slate-700'
   } hover:border-amber-400 hover:text-amber-600`;
 
@@ -171,11 +171,11 @@ export function HeroClub({
               state={{ rutaOrigen }}
               className={`mt-3 self-start max-w-md text-sm font-semibold underline underline-offset-4 transition ${modoOscuro ? 'text-amber-400 hover:text-amber-300' : 'text-amber-700 hover:text-amber-800'}`}
             >
-              ¿Cuándo abre la convocatoria? Normalmente al inicio de cada cuatrimestre.
+              ¿Cuándo abre la convocatoria?
             </Link>
           )}
           <div className="mt-5 md:hidden flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button type="button" onClick={compartir} className={clasePill}>
                 <Icono nombre="share" strokeWidth={2} className="h-4 w-4" />
                 Compartir
@@ -189,8 +189,8 @@ export function HeroClub({
                 <Icono nombre="bell" strokeWidth={2} className="h-4 w-4" />
                 {suscrito ? 'Notificando' : 'Notificar'}
               </button>
+              {reacciones && <ReaccionesCatalogo {...reacciones} compacto tipos={['clap']} />}
             </div>
-            {reacciones && <ReaccionesCatalogo {...reacciones} compacto />}
             {mensajeAccion && <p role="status" className={`text-xs ${c.text}`}>{mensajeAccion}</p>}
           </div>
         </div>
