@@ -28,6 +28,10 @@ export function crearMailerMock() {
       });
     },
 
+    async enviarCorreo({ correo, asunto, textoPlano, html }) {
+      OUTBOX_MOCK.push({ correo, asunto, textoPlano, html, enviadoEn: new Date() });
+    },
+
     obtenerEnviados() {
       return OUTBOX_MOCK.slice();
     },
@@ -53,6 +57,12 @@ function crearMailerNoConfigurado(proveedor) {
     async enviarCodigoOtp() {
       const err = new Error(motivo);
       err.code = 'OTP_MAIL_PROVIDER';
+      throw err;
+    },
+
+    async enviarCorreo() {
+      const err = new Error(motivo);
+      err.code = 'CORREO_MAIL_PROVIDER';
       throw err;
     },
   };

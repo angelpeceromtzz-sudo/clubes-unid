@@ -191,6 +191,9 @@ export const api = {
   getPreferenciasOnboarding: preferenciasService.getPreferencias,
   guardarPreferenciasOnboarding: preferenciasService.guardarPreferencias,
   omitirOnboarding: preferenciasService.omitirOnboarding,
+  getClubesConvocatorias: preferenciasService.getClubesConvocatorias,
+  suscribirClubConvocatorias: preferenciasService.suscribirClubConvocatorias,
+  quitarClubConvocatorias: preferenciasService.quitarClubConvocatorias,
 
   getAsistenciaPeriodoActivo: asistenciaService.getPeriodoActivo,
   getAsistenciaSesionesHoy: asistenciaService.getSesionesHoy,

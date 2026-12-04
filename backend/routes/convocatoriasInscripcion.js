@@ -4,6 +4,7 @@ import { authenticate, requireRole, requireClubReader } from '../middleware/auth
 import { ROL_ADMIN, ROL_COORDINACION } from '../constants/roles.js';
 import { vencerInscripciones, MENSAJE_VENCIMIENTO } from '../lib/vencimientoConvocatorias.js';
 import { clubEstaActivo, MENSAJE_CLUB_NO_ACTIVO } from '../lib/estadoClub.js';
+import { avisarConvocatoriaProgramada } from '../lib/avisosConvocatorias.js';
 
 const router = Router({ mergeParams: true });
 const fallo = (status, message) => Object.assign(new Error(message), { status });
@@ -170,6 +171,7 @@ router.post('/revision', authenticate, requireRole(ROL_ADMIN, ROL_COORDINACION),
       `UPDATE clubes_operativos SET id_convocatoria_inscripcion_actual = $1 WHERE id_club = $2`,
       [idCiclo, req.params.id],
     );
+    await avisarConvocatoriaProgramada({ db: client, idCiclo });
   }
   await client.query('UPDATE solicitudes_convocatoria SET estado=$1,id_revisor=$2,observaciones=$3,fecha_revision=NOW() WHERE id_solicitud=$4',
     [accion === 'aprobar' ? 'aprobado' : 'rechazado', req.user.id, observaciones || null, id_solicitud]);

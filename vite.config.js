@@ -14,9 +14,9 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.svg', 'theme-init.js'],
+        includeAssets: ['pwa-icon.png', 'theme-init.js'],
         manifest: {
-          name: 'Clubs UNID Campeche',
+          name: 'Clubs UNID',
           short_name: 'ClubsUNID',
           description: 'Gestión de clubes universitarios: postulación, actividades, asistencias y más.',
           theme_color: '#0b111e',
@@ -27,8 +27,8 @@ export default defineConfig(({ mode }) => {
           start_url: '/',
           lang: 'es-MX',
           icons: [
-            { src: '/pwa-icon.svg', sizes: 'any', type: 'image/svg+xml' },
-            { src: '/pwa-icon.svg', sizes: '512x512', type: 'image/svg+xml', purpose: 'maskable' },
+            { src: '/pwa-icon.png', sizes: '512x512', type: 'image/png' },
+            { src: '/pwa-icon.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
         workbox: {

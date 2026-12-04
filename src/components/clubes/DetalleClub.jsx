@@ -15,6 +15,7 @@ import { ModalidadClub } from './sections/ModalidadClub';
 import { InfoAdicionalClub } from './sections/InfoAdicionalClub';
 import { PiePagina } from '../layout/PiePagina';
 import { ComunidadClub } from '../actividades/ComunidadClub';
+import { useReaccionesClub } from '../../hooks/useReaccionesClub';
 
 export function DetalleClub({ onLoginClick }) {
   const { id } = useParams();
@@ -25,6 +26,7 @@ export function DetalleClub({ onLoginClick }) {
   const [club, setClub] = useState(location.state?.club || null);
   const [loading, setLoading] = useState(!club);
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
+  const reacciones = useReaccionesClub(club, onLoginClick);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -68,6 +70,8 @@ export function DetalleClub({ onLoginClick }) {
   }
 
   const botonTexto = obtenerTextoBoton();
+  const convocatoriaCerrada = botonTexto === 'CONVOCATORIA CERRADA';
+  const rutaOrigen = `${location.pathname}${location.search}`;
 
   function manejarClickBoton() {
     if (deshabilitado) return;
@@ -104,13 +108,13 @@ export function DetalleClub({ onLoginClick }) {
           esAdmin={esAdmin}
           tieneInscripcionActiva={tieneInscripcionActiva}
           deshabilitado={deshabilitado}
+          convocatoriaCerrada={convocatoriaCerrada}
+          rutaOrigen={rutaOrigen}
+          onLoginClick={onLoginClick}
+          reacciones={reacciones}
         />
 
         <ResponsableClub club={club} modoOscuro={modoOscuro} />
-
-        <div className="md:hidden">
-          <AprendizajeClub modoOscuro={modoOscuro} />
-        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <HorariosClub club={club} modoOscuro={modoOscuro} />
@@ -120,8 +124,14 @@ export function DetalleClub({ onLoginClick }) {
 
         <InfoAdicionalClub club={club} modoOscuro={modoOscuro} />
 
+        <ComunidadClub club={club} reacciones={reacciones} />
+
+        {/* Mobile: «Qué aprenderás» va de penúltimo, justo antes de la FAQ. */}
+        <div className="md:hidden">
+          <AprendizajeClub modoOscuro={modoOscuro} />
+        </div>
+
         <RequisitosFAQClub modoOscuro={modoOscuro} />
-        <ComunidadClub club={club} onLoginClick={onLoginClick}/>
       </div>
 
       {mostrarFormulario && (

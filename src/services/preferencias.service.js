@@ -12,4 +12,12 @@ export const preferenciasService = {
     }),
 
   omitirOnboarding: () => request('/me/preferencias/omitir', { method: 'POST' }),
+
+  getClubesConvocatorias: () => request('/me/preferencias/clubes-convocatorias'),
+
+  suscribirClubConvocatorias: (idClub) =>
+    request(`/me/preferencias/clubes-convocatorias/${idClub}`, { method: 'POST' }),
+
+  quitarClubConvocatorias: (idClub) =>
+    request(`/me/preferencias/clubes-convocatorias/${idClub}`, { method: 'DELETE' }),
 };

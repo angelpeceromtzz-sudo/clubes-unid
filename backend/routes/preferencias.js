@@ -6,6 +6,7 @@ import { authenticate, requireRole } from '../middleware/auth.js';
 import { ROL_ALUMNO, ROL_ADMIN, ROL_RECTORIA, ROL_COORDINACION } from '../constants/roles.js';
 import { limitadorPreferencias } from '../lib/rateLimits.js';
 import { CORREOS_NO_CONFIGURABLES, VERSION_AVISO_PUBLICADA } from '../lib/preferenciasCorreo.js';
+import { avisarConvocatoriaProgramada } from '../lib/avisosConvocatorias.js';
 import {
   ErrorValidacion,
   MAX_PROPUESTAS_PENDIENTES,
@@ -52,8 +53,13 @@ async function leerPreferencias(db, idUsuario) {
 }
 
 async function respuestaPreferencias(db, idUsuario, extra = {}) {
+  const clubes = (await db.query(
+    'SELECT id_club FROM usuario_clubes_convocatorias WHERE id_usuario = $1 ORDER BY id_club',
+    [idUsuario],
+  )).rows.map((fila) => fila.id_club);
   return {
     ...(await leerPreferencias(db, idUsuario)),
+    clubes_convocatorias: clubes,
     correos_no_configurables: CORREOS_NO_CONFIGURABLES,
     ...extra,
   };
@@ -198,6 +204,68 @@ router.put('/preferencias', authenticate, requireRole(ROL_ALUMNO), limitadorPref
     res.status(500).json({ error: 'No se pudieron guardar tus preferencias. Puedes intentarlo de nuevo.' });
   } finally {
     client.release();
+  }
+});
+
+// Avisos de apertura: la preferencia es por club y sirve tanto para la
+// campana como para el correo. No depende de correo_clubes_convocatorias.
+router.get('/preferencias/clubes-convocatorias', authenticate, requireRole(ROL_ALUMNO), async (req, res) => {
+  try {
+    const clubes = (await pool.query(
+      'SELECT id_club FROM usuario_clubes_convocatorias WHERE id_usuario = $1 ORDER BY id_club',
+      [req.user.id],
+    )).rows.map((fila) => fila.id_club);
+    res.json({ clubes });
+  } catch (err) {
+    console.error('Error al leer clubes suscritos:', { codigo: err.code, mensaje: err.message });
+    res.status(500).json({ error: 'No se pudieron cargar tus clubes suscritos' });
+  }
+});
+
+router.post('/preferencias/clubes-convocatorias/:idClub', authenticate, requireRole(ROL_ALUMNO), limitadorPreferencias, async (req, res) => {
+  const idClub = Number(req.params.idClub);
+  if (!Number.isInteger(idClub) || idClub < 1) return res.status(400).json({ error: 'Club no válido' });
+  try {
+    const club = await pool.query('SELECT 1 FROM clubes WHERE id_club = $1', [idClub]);
+    if (club.rows.length === 0) return res.status(404).json({ error: 'Club no encontrado' });
+    await pool.query(
+      `INSERT INTO usuario_clubes_convocatorias (id_usuario, id_club)
+       VALUES ($1, $2) ON CONFLICT (id_usuario, id_club) DO NOTHING`,
+      [req.user.id, idClub],
+    );
+    const ciclo = await pool.query(
+      'SELECT id_convocatoria_inscripcion_actual FROM clubes_operativos WHERE id_club = $1',
+      [idClub],
+    );
+    if (ciclo.rows[0]?.id_convocatoria_inscripcion_actual) {
+      try {
+        await avisarConvocatoriaProgramada({
+          db: pool,
+          idCiclo: ciclo.rows[0].id_convocatoria_inscripcion_actual,
+        });
+      } catch (err) {
+        console.error('No se pudo avisar la convocatoria al suscribirse:', err?.message);
+      }
+    }
+    res.json({ suscrito: true, idClub });
+  } catch (err) {
+    console.error('Error al suscribirse a un club:', { codigo: err.code, mensaje: err.message });
+    res.status(500).json({ error: 'No se pudo registrar tu suscripción' });
+  }
+});
+
+router.delete('/preferencias/clubes-convocatorias/:idClub', authenticate, requireRole(ROL_ALUMNO), limitadorPreferencias, async (req, res) => {
+  const idClub = Number(req.params.idClub);
+  if (!Number.isInteger(idClub) || idClub < 1) return res.status(400).json({ error: 'Club no válido' });
+  try {
+    await pool.query(
+      'DELETE FROM usuario_clubes_convocatorias WHERE id_usuario = $1 AND id_club = $2',
+      [req.user.id, idClub],
+    );
+    res.json({ suscrito: false, idClub });
+  } catch (err) {
+    console.error('Error al quitar la suscripción:', { codigo: err.code, mensaje: err.message });
+    res.status(500).json({ error: 'No se pudo quitar tu suscripción' });
   }
 });
 
