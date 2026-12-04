@@ -28,7 +28,7 @@ export function ProveedorNotificacion({ children: hijos }) {
         if (Notification.permission === 'granted') {
           const ultimas = data.filter((n) => !n.leido).slice(0, cantidad);
           ultimas.forEach((n) => {
-            new Notification(n.titulo, { body: n.mensaje, icon: '/favicon.svg' });
+            new Notification(n.titulo, { body: n.mensaje, icon: '/pwa-icon.png' });
           });
         } else if (Notification.permission !== 'denied') {
           Notification.requestPermission();

@@ -21,7 +21,7 @@ export function rutaEncuesta() {
 }
 
 export const LANDING = {
-  nombre: 'Clubs UNID Campeche',
+  nombre: 'Clubs UNID',
   kicker: 'Iniciativa estudiantil',
   invitacion:
     'Explora intereses, comparte actividades y conoce compañeros que disfrutan lo mismo que tú. Así se empieza a construir un club.',
@@ -32,7 +32,7 @@ export const LANDING = {
   // para conservar al sujeto principal en cada recorte.
   hero: {
     imagen: '/campus/uriel.jpeg',
-    alt: 'Clubs UNID Campeche',
+    alt: 'Clubs UNID',
     // Retrato vertical 900×1600: prioriza cabeza y torso en el recorte
     // cover (móvil a ancho completo, escritorio a alto de columna).
     focal: 'center 22%',
@@ -58,7 +58,7 @@ export const LANDING = {
   },
   equipo: ['Ángel Pecero', 'Jorge Martínez', 'Gustavo Gallegos'],
   proposito:
-    'Clubs UNID Campeche es una iniciativa estudiantil que busca acercar a los alumnos a actividades que les interesan, conocer qué propuestas querrían ver en el campus y orientar las próximas decisiones sobre clubes.',
+    'Clubs UNID es una iniciativa estudiantil que busca acercar a los alumnos a actividades que les interesan, conocer qué propuestas querrían ver en el campus y orientar las próximas decisiones sobre clubes.',
   // Invitación a la página propia del proyecto (equipo, colaboradores y
   // origen). El detalle vive en src/config/acerca.js; aquí solo va el copy
   // de la invitación de la landing.
