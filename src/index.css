@@ -5,17 +5,6 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* iOS Safari amplía la página al enfocar campos con texto menor a 16px.
-   El viewport se conserva ampliable por accesibilidad; los campos móviles
-   respetan el tamaño mínimo que evita ese zoom automático. */
-@media (max-width: 767px) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="hidden"]),
-  textarea,
-  select {
-    font-size: 16px;
-  }
-}
-
 .tutorial-velo-segmento {
   transition: top 520ms cubic-bezier(0.22, 1, 0.36, 1),
     left 520ms cubic-bezier(0.22, 1, 0.36, 1),
