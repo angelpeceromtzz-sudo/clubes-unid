@@ -132,6 +132,7 @@ export function BarraNavegacion({
       <ModalAyuda
         show={mostrarAyuda}
         onClose={() => setMostrarAyuda(false)}
+        user={user}
         mostrarTutorial={[1, 2].includes(user?.id_rol)}
         onVerTutorial={() => {
           setMostrarAyuda(false);
