@@ -95,7 +95,7 @@ export function MenuUsuario({ user, menuAbierto, setMenuAbierto, onPanelClick, o
                   </div>
                 </button>
                 <div className={`h-px ${tema.headerBorder} mx-3`} />
-                {!itemsNav.some((i) => i.key === 'usuarios') && (
+                {!itemsNav.some((i) => i.key === 'usuarios' || i.key === 'panel') && (
                   <button
                     onClick={() => { onPanelClick(); setMenuAbierto(false); }}
                     className={`w-full text-left px-4 py-2.5 text-sm font-medium transition-colors duration-200 rounded-lg cursor-pointer ${tema.dropdownItem} ${tema.text} flex items-center gap-3`}
