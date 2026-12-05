@@ -147,6 +147,8 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
   const [guardandoLegal, setGuardandoLegal] = useState(false);
   const peticionOtpRef = useRef(false);
   const esOscuro = modoOscuro;
+  const autoFocusEscritorio = typeof window !== 'undefined'
+    && window.matchMedia('(min-width: 640px)').matches;
   const rutaOrigen = `${location.pathname}${location.search}`;
   const documentosAceptados = terminosOtp && privacidadOtp;
   const hayCuentaAtras = cooldownReenvio > 0 || cooldownVerificacion > 0;
@@ -551,6 +553,10 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
       innerClassName={`max-h-[92vh] overflow-y-auto overscroll-contain p-4 sm:p-6 scrollbar-amber ${
         vista === VISTA.OTP_CORREO ? 'min-h-[70vh]' : ''
       }`}
+      innerStyle={{
+        maxHeight: '92dvh',
+        minHeight: vista === VISTA.OTP_CORREO ? '70dvh' : undefined,
+      }}
     >
       {vista === VISTA.OPCIONES ? (
         <div className="flex items-start justify-between gap-4 mb-4">
@@ -756,7 +762,7 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
             onSeleccionar={manejarSeleccionCorreo}
             placeholder="usuario@red.unid.mx"
             autoComplete="email"
-            autoFocus
+            autoFocus={autoFocusEscritorio}
             error={errorCorreo}
           />
 
@@ -814,7 +820,7 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
             onChange={manejarCambioCodigo}
             length={LARGO_CODIGO_OTP}
             disabled={cargandoOtp}
-            autoFocus
+            autoFocus={autoFocusEscritorio}
             error={errorCodigo}
           />
 
@@ -899,7 +905,7 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
             placeholder="Nombre(s) y apellidos"
             autoComplete="name"
             maxLength={LARGO_MAXIMO_NOMBRE_OTP}
-            autoFocus
+            autoFocus={autoFocusEscritorio}
             required
             error={errorNombre}
           />

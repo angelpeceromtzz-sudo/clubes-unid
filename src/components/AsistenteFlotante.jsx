@@ -33,20 +33,27 @@ export function AsistenteFlotante() {
   const inputRef = useRef(null);
   const dialogoRef = useRef(null);
   const estabaAbiertoRef = useRef(false);
+  const frameViewportRef = useRef(null);
   const [metricasViewport, setMetricasViewport] = useState(() => ({
     alto: typeof window === 'undefined' ? 0 : window.visualViewport?.height || window.innerHeight,
-    desplazamientoInferior: 0,
+    desplazamientoSuperior: typeof window === 'undefined' ? 0 : window.visualViewport?.offsetTop || 0,
   }));
   const [esViewportMovil, setEsViewportMovil] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches);
 
   useEffect(() => {
     const actualizarViewport = () => {
-      const viewport = window.visualViewport;
-      const alto = viewport?.height || window.innerHeight;
-      const desplazamientoSuperior = viewport?.offsetTop || 0;
-      setMetricasViewport({
-        alto,
-        desplazamientoInferior: Math.max(0, window.innerHeight - desplazamientoSuperior - alto),
+      if (frameViewportRef.current !== null) return;
+      frameViewportRef.current = window.requestAnimationFrame(() => {
+        frameViewportRef.current = null;
+        const viewport = window.visualViewport;
+        const alto = viewport?.height || window.innerHeight;
+        const desplazamientoSuperior = viewport?.offsetTop || 0;
+        setMetricasViewport((actual) => (
+          Math.abs(actual.alto - alto) < 1
+            && Math.abs(actual.desplazamientoSuperior - desplazamientoSuperior) < 1
+            ? actual
+            : { alto, desplazamientoSuperior }
+        ));
       });
     };
     actualizarViewport();
@@ -54,6 +61,7 @@ export function AsistenteFlotante() {
     window.visualViewport?.addEventListener('scroll', actualizarViewport);
     window.addEventListener('resize', actualizarViewport);
     return () => {
+      if (frameViewportRef.current !== null) window.cancelAnimationFrame(frameViewportRef.current);
       window.visualViewport?.removeEventListener('resize', actualizarViewport);
       window.visualViewport?.removeEventListener('scroll', actualizarViewport);
       window.removeEventListener('resize', actualizarViewport);
@@ -114,6 +122,12 @@ export function AsistenteFlotante() {
     if (abierto && listaRef.current) listaRef.current.scrollTo({ top: listaRef.current.scrollHeight, behavior: 'smooth' });
   }, [abierto, mensajes.length, cargando]);
 
+  useEffect(() => {
+    if (abierto && listaRef.current) {
+      listaRef.current.scrollTo({ top: listaRef.current.scrollHeight, behavior: 'auto' });
+    }
+  }, [abierto, metricasViewport.alto]);
+
   async function enviarTexto(texto) {
     const contenido = texto.trim();
     if (!contenido || cargando) return;
@@ -164,7 +178,14 @@ export function AsistenteFlotante() {
     setExpresion('saludo');
   }
 
-  return <div className="asistente-flotante" style={{ '--uriel-vv': `${metricasViewport.alto}px`, '--uriel-vv-bottom': `${metricasViewport.desplazamientoInferior}px` }}>
+  return <div
+    className="asistente-flotante"
+    data-abierto={abierto}
+    style={{
+      '--uriel-vv': `${metricasViewport.alto}px`,
+      '--uriel-vv-offset': `${metricasViewport.desplazamientoSuperior}px`,
+    }}
+  >
     {abierto && <>
       <button type="button" className="asistente-flotante__backdrop" onClick={() => setAbierto(false)} aria-label="Cerrar chat con Uriel" tabIndex={-1} />
       <section ref={dialogoRef} role="dialog" aria-modal={esViewportMovil ? 'true' : undefined} aria-labelledby="uriel-chat-titulo" className="asistente-flotante__panel flex flex-col overflow-hidden border border-amber-400/30 bg-white shadow-2xl dark:bg-[#0e162c]">

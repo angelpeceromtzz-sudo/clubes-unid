@@ -26,7 +26,7 @@ function getPortalContainer() {
   return portalDiv;
 }
 
-export function ModalBase({ show, onClose, maxWidth = 'max-w-lg', closeOnBackdrop = true, externalClose = false, panelClassName, innerClassName, children }) {
+export function ModalBase({ show, onClose, maxWidth = 'max-w-lg', closeOnBackdrop = true, externalClose = false, panelClassName, innerClassName, innerStyle, children }) {
   const { tema } = useTheme();
   const [container] = useState(getPortalContainer);
   useBloqueoScroll(show);
@@ -66,7 +66,7 @@ export function ModalBase({ show, onClose, maxWidth = 'max-w-lg', closeOnBackdro
             <BotonCerrar onClick={onClose} etiqueta="Cerrar" />
           </div>
         )}
-        <div className={clasesInterno}>
+        <div className={clasesInterno} style={innerStyle}>
           {children}
         </div>
       </div>
