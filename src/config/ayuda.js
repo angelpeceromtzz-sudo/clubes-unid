@@ -8,10 +8,9 @@
 export const TELEFONO_SOPORTE = '+52 981 123 4567';
 export const TELEFONO_SOPORTE_HREF = 'tel:+529811234567';
 
-// Se deja en null mientras no exista una encuesta de retroalimentación del
-// piloto. Al asignar una ruta (interna o externa), la fila «Danos tu opinión»
-// deja de mostrarse como «Próximamente» y se vuelve navegable.
-export const URL_OPINION = null;
+// Encuesta de retroalimentación. Al tener una URL, la fila «Danos tu opinión»
+// del modal de ayuda deja de mostrarse como «Próximamente» y se vuelve navegable.
+export const URL_OPINION = 'https://clubsunid.com.mx/encuesta/y83ha6rzq2dwnqxraafyh4';
 
 const GUIA_ALUMNO = {
   clave: 'alumno',
