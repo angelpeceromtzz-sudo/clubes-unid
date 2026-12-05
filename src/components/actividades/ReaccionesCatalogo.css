@@ -122,7 +122,7 @@
   cursor: pointer;
 }
 .reacciones-catalogo--compacto .reaccion-catalogo:hover { border-color: #fbbf24; color: #d97706; }
-.reacciones-catalogo--compacto .reaccion-catalogo__ilustracion { width: 1.25rem; height: 1.25rem; }
+.reacciones-catalogo--compacto .reaccion-catalogo__ilustracion { width: 1rem; height: 1rem; }
 .reacciones-catalogo--compacto .reaccion-catalogo__nombre,
 .reacciones-catalogo--compacto .reaccion-catalogo__halo { display: none; }
 .reacciones-catalogo--compacto .reaccion-catalogo__contador { font-size: 0.75rem; }

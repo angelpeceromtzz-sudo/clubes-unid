@@ -466,13 +466,13 @@ export function ModalActualizaciones({ onLoginClick }) {
       show
       onClose={cerrarActualizaciones}
       maxWidth="max-w-6xl"
-      panelClassName={`p-0 overflow-hidden border ${tm.panel} max-h-[92vh] md:max-h-[88vh]`}
+      panelClassName={`p-0 overflow-hidden border ${tm.panel} max-h-[92dvh] md:max-h-[88dvh]`}
       innerClassName=""
     >
       {/* Sin borde propio: el marco lo pone el panel de ModalBase (p-0, sin
           wrapper con padding), y `h-full` + `max-h-*` convierten al hijo en la
           única zona con scroll (las listas internas) sin barra exterior. */}
-      <div className={`relative flex h-full max-h-[92vh] flex-col overflow-hidden md:max-h-[88vh] md:flex-row ${tm.fondo}`}>
+      <div className={`relative flex h-full max-h-[92dvh] flex-col overflow-hidden md:max-h-[88dvh] md:flex-row ${tm.fondo}`}>
         {/* Botón cerrar: neutro gris/blanco, sin rojo */}
         <button
           onClick={cerrarActualizaciones}
@@ -554,7 +554,7 @@ export function ModalActualizaciones({ onLoginClick }) {
             <SelectorCategorias id="filtro-categoria" valor={filtroActualizaciones} alCambiar={cambiarFiltro} />
           </div>
 
-          <div className={`max-h-[45vh] flex-1 space-y-3 overflow-y-auto p-4 md:max-h-none md:min-h-0 ${tm.scrollbar}`}>
+          <div className={`max-h-[45dvh] flex-1 space-y-3 overflow-y-auto p-4 md:max-h-none md:min-h-0 ${tm.scrollbar}`}>
             {cargando ? (
               <p className={`text-sm ${tm.textoMuted}`}>Cargando actualizaciones...</p>
             ) : filtradas.length === 0 ? (

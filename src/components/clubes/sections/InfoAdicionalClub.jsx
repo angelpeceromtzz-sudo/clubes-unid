@@ -17,7 +17,6 @@ export function InfoAdicionalClub({ club, modoOscuro }) {
 
   const datos = [
     { icono: 'users', etiqueta: 'Cupo máximo', valor: cupoMaximo || '—' },
-    { icono: 'check-circle', etiqueta: 'Registrados', valor: cupoActual },
     { icono: 'plus', etiqueta: 'Disponibles', valor: cupoMaximo ? disponibles : '—' },
     { icono: 'trophy', etiqueta: 'Categoría', valor: club.categoria || 'General' },
   ];
@@ -30,7 +29,7 @@ export function InfoAdicionalClub({ club, modoOscuro }) {
         </div>
         <div>
           <h2 className={`text-xl font-black tracking-tight ${c.title}`}>Información adicional</h2>
-          <p className={`text-xs ${c.text}`}>Cupo, modalidad y lugar de las actividades del club.</p>
+          <p className={`text-xs ${c.text}`}>Cupo, categoría y lugar de las actividades del club.</p>
         </div>
       </div>
 
@@ -66,26 +65,13 @@ export function InfoAdicionalClub({ club, modoOscuro }) {
         ))}
       </div>
 
-      {(club.participacion || club.lugar_actividades) && (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {club.participacion && (
-            <div className={`flex items-center gap-3 p-4 rounded-xl ${c.fila}`}>
-              <Icono nombre="clipboard" strokeWidth={2} className={`h-5 w-5 shrink-0 ${modoOscuro ? 'text-amber-400' : 'text-amber-600'}`} />
-              <div>
-                <p className={`text-xs font-medium ${c.text}`}>Modalidad</p>
-                <p className={`text-sm font-bold capitalize ${c.title}`}>{club.participacion}</p>
-              </div>
-            </div>
-          )}
-          {club.lugar_actividades && (
-            <div className={`flex items-center gap-3 p-4 rounded-xl ${c.fila}`}>
-              <Icono nombre="location" strokeWidth={2} className={`h-5 w-5 shrink-0 ${modoOscuro ? 'text-amber-400' : 'text-amber-600'}`} />
-              <div>
-                <p className={`text-xs font-medium ${c.text}`}>Lugar de actividades</p>
-                <p className={`text-sm font-bold ${c.title}`}>{club.lugar_actividades}</p>
-              </div>
-            </div>
-          )}
+      {club.lugar_actividades && (
+        <div className={`mt-4 flex items-center gap-3 p-4 rounded-xl ${c.fila}`}>
+          <Icono nombre="location" strokeWidth={2} className={`h-5 w-5 shrink-0 ${modoOscuro ? 'text-amber-400' : 'text-amber-600'}`} />
+          <div>
+            <p className={`text-xs font-medium ${c.text}`}>Lugar de actividades</p>
+            <p className={`text-sm font-bold ${c.title}`}>{club.lugar_actividades}</p>
+          </div>
         </div>
       )}
     </section>
