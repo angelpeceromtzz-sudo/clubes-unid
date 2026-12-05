@@ -102,24 +102,31 @@
   .lobo-reaccion__corazones { display: none; }
 }
 
-/* Variante pills bajo la portada del club (solo mobile). */
+/* Variante pills bajo la portada del club (solo mobile): mismo formato que
+   «Compartir» y «Notificar» (borde, fondo, padding, tipografía y hover). */
 .reacciones-catalogo--compacto { display: inline-flex; }
 .reacciones-catalogo--compacto .reacciones-catalogo__fila { gap: 0.5rem; flex-wrap: wrap; }
 .reacciones-catalogo--compacto .reaccion-catalogo {
   flex-direction: row;
   min-width: 0;
   min-height: 0;
-  gap: 0.35rem;
-  padding: 0.4rem 0.7rem;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid #e2e8f0;
   border-radius: 9999px;
-  background: #f1f5f9;
-  color: #475569;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: all 150ms ease;
+  cursor: pointer;
 }
-.reacciones-catalogo--compacto .reaccion-catalogo__ilustracion { width: 1.5rem; height: 1.5rem; }
+.reacciones-catalogo--compacto .reaccion-catalogo:hover { border-color: #fbbf24; color: #d97706; }
+.reacciones-catalogo--compacto .reaccion-catalogo__ilustracion { width: 1.25rem; height: 1.25rem; }
 .reacciones-catalogo--compacto .reaccion-catalogo__nombre,
 .reacciones-catalogo--compacto .reaccion-catalogo__halo { display: none; }
 .reacciones-catalogo--compacto .reaccion-catalogo__contador { font-size: 0.75rem; }
-.reacciones-catalogo--compacto .reaccion-catalogo[aria-pressed="true"] { border-color: #f59e0b; color: #92400e; background: #fef3c7; }
-.dark .reacciones-catalogo--compacto .reaccion-catalogo { border-color: #334155; background: #1e293b; color: #cbd5e1; }
-.dark .reacciones-catalogo--compacto .reaccion-catalogo[aria-pressed="true"] { border-color: #fbbf24; background: #78350f; color: #fde68a; }
+.reacciones-catalogo--compacto .reaccion-catalogo[aria-pressed="true"] { border-color: #fbbf24; background: #fffbeb; color: #b45309; }
+.dark .reacciones-catalogo--compacto .reaccion-catalogo { border-color: #475569; background: #1e293b; color: #e2e8f0; }
+.dark .reacciones-catalogo--compacto .reaccion-catalogo:hover { border-color: #fbbf24; color: #fcd34d; }
+.dark .reacciones-catalogo--compacto .reaccion-catalogo[aria-pressed="true"] { border-color: #fbbf24; background: rgba(251, 191, 36, 0.1); color: #fcd34d; }

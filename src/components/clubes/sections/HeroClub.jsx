@@ -11,6 +11,9 @@ export function HeroClub({
   tieneInscripcionActiva, deshabilitado, convocatoriaCerrada = false,
   rutaOrigen, onLoginClick, reacciones,
 }) {
+  const claseTextoCategoria = clasesBadge(club.categoria, modoOscuro)
+    .split(' ')
+    .find((clase) => clase.startsWith('text-'));
   const esProximamente = club.id_estatus_club === 2;
   const esInactivo = club.id_estatus_club === 3;
   const estado = !esProximamente && !esInactivo ? club.estado_calculado : null;
@@ -76,7 +79,7 @@ export function HeroClub({
         {club.nombre_club}
       </h1>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <span className={`text-[10px] uppercase tracking-widest font-bold px-2 py-0.5 rounded-full border ${clasesBadge(club.categoria, modoOscuro)}`}>
+        <span className={`text-[10px] uppercase tracking-widest font-bold px-2 py-0.5 rounded-full border border-transparent ${claseTextoCategoria}`}>
           {club.categoria}
         </span>
         {esProximamente && (
@@ -175,7 +178,8 @@ export function HeroClub({
             </Link>
           )}
           <div className="mt-5 md:hidden flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
+              {reacciones && <ReaccionesCatalogo {...reacciones} compacto tipos={['clap']} />}
               <button type="button" onClick={compartir} className={clasePill}>
                 <Icono nombre="share" strokeWidth={2} className="h-4 w-4" />
                 Compartir
@@ -189,7 +193,6 @@ export function HeroClub({
                 <Icono nombre="bell" strokeWidth={2} className="h-4 w-4" />
                 {suscrito ? 'Notificando' : 'Notificar'}
               </button>
-              {reacciones && <ReaccionesCatalogo {...reacciones} compacto tipos={['clap']} />}
             </div>
             {mensajeAccion && <p role="status" className={`text-xs ${c.text}`}>{mensajeAccion}</p>}
           </div>
