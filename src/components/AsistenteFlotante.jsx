@@ -7,9 +7,9 @@ import { ResultadoVisualChat, FuentesChat } from './ResultadoVisualChat';
 import './AsistenteFlotante.css';
 
 const ejemplos = [
-  '¿Cuántos clubes activos hay?',
-  '¿Qué club tiene más miembros?',
-  '¿Cuántos alumnos hay?',
+  { pregunta: '¿Cuántos clubes activos hay?', etiqueta: 'Clubes activos' },
+  { pregunta: '¿Qué club tiene más miembros?', etiqueta: 'Más miembros' },
+  { pregunta: '¿Cuántos alumnos hay?', etiqueta: 'Total alumnos' },
 ];
 
 function expresionDeRespuesta(resultado) {
@@ -34,6 +34,8 @@ export function AsistenteFlotante() {
   const dialogoRef = useRef(null);
   const estabaAbiertoRef = useRef(false);
   const frameViewportRef = useRef(null);
+  const altoSinTecladoRef = useRef(typeof window === 'undefined' ? 0 : window.visualViewport?.height || window.innerHeight);
+  const [tecladoVisible, setTecladoVisible] = useState(false);
   const [metricasViewport, setMetricasViewport] = useState(() => ({
     alto: typeof window === 'undefined' ? 0 : window.visualViewport?.height || window.innerHeight,
     desplazamientoSuperior: typeof window === 'undefined' ? 0 : window.visualViewport?.offsetTop || 0,
@@ -54,6 +56,12 @@ export function AsistenteFlotante() {
             ? actual
             : { alto, desplazamientoSuperior }
         ));
+        if (document.activeElement === inputRef.current) {
+          setTecladoVisible(altoSinTecladoRef.current - alto > 120);
+        } else {
+          altoSinTecladoRef.current = alto;
+          setTecladoVisible(false);
+        }
       });
     };
     actualizarViewport();
@@ -197,7 +205,7 @@ export function AsistenteFlotante() {
       <div ref={listaRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4" aria-live="polite">
         {mensajes.length === 0 && <div className="rounded-2xl border border-amber-400/20 bg-amber-50/50 p-4 dark:bg-[#18223f]">
           <div className="flex items-center gap-3"><UrielAvatar expresion="saludo" tamano="bienvenida" decorativo={false} /><div><p className="font-black text-[#0e162c] dark:text-white">¡Hola! Soy Uriel.</p><p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">Puedo ayudarte a consultar clubes, actividades y expedientes. ¿Qué te gustaría saber?</p></div></div>
-          <div className="mt-4 flex flex-wrap gap-2">{ejemplos.map(ejemplo => <button key={ejemplo} type="button" onClick={() => void enviarTexto(ejemplo)} className="rounded-full border border-amber-400/40 bg-white px-3 py-1.5 text-left text-xs font-medium text-[#0e162c] transition hover:border-amber-500 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-amber-400 dark:bg-[#0e162c] dark:text-slate-200 dark:hover:bg-amber-400/10">{ejemplo}</button>)}</div>
+          {!(esViewportMovil && tecladoVisible) && <div className="mt-4 flex flex-wrap gap-2">{ejemplos.map(({ pregunta: sugerencia }) => <button key={sugerencia} type="button" onClick={() => void enviarTexto(sugerencia)} className="rounded-full border border-amber-400/40 bg-white px-3 py-1.5 text-left text-xs font-medium text-[#0e162c] transition hover:border-amber-500 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-amber-400 dark:bg-[#0e162c] dark:text-slate-200 dark:hover:bg-amber-400/10">{sugerencia}</button>)}</div>}
         </div>}
         {mensajes.map((mensaje, indice) => mensaje.rol === 'usuario' ? <div key={indice} className="ml-10 rounded-2xl rounded-br-md bg-blue-600 p-3 text-sm text-white whitespace-pre-wrap">{mensaje.texto}</div> : <div key={indice} className="flex items-start gap-2.5">
           <UrielAvatar expresion={mensaje.gesto || 'feliz'} />
@@ -215,14 +223,14 @@ export function AsistenteFlotante() {
         </div>)}
         {cargando && <div className="flex items-center gap-2.5" role="status"><UrielAvatar expresion="pensando" /><div className="rounded-2xl rounded-tl-md border border-amber-400/15 bg-amber-50/60 px-3 py-2 text-xs text-slate-600 dark:bg-[#18223f] dark:text-slate-300">Uriel está pensando<span className="uriel-puntos" aria-hidden="true">…</span></div></div>}
       </div>
-      {mensajes.length > 0 && <div className="shrink-0 border-t border-amber-400/20 bg-white px-3 pt-2 dark:bg-[#0e162c]">
+      {mensajes.length > 0 && !(esViewportMovil && tecladoVisible) && <div className="shrink-0 border-t border-amber-400/20 bg-white px-3 pt-2 dark:bg-[#0e162c]">
         <p className="mb-1.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">Preguntas sugeridas</p>
         <div role="group" aria-label="Preguntas sugeridas para Uriel" className="flex flex-wrap gap-2 pb-2">
-          {ejemplos.map(ejemplo => <button key={ejemplo} type="button" disabled={cargando} onClick={() => void enviarTexto(ejemplo)} className="max-w-full rounded-full border border-amber-400/40 bg-amber-50 px-3 py-1.5 text-left text-xs font-medium text-[#0e162c] transition hover:border-amber-500 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-amber-400 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#18223f] dark:text-slate-200 dark:hover:bg-amber-400/10">{ejemplo}</button>)}
+          {ejemplos.map(({ pregunta: sugerencia, etiqueta }) => <button key={sugerencia} type="button" disabled={cargando} aria-label={sugerencia} onClick={() => void enviarTexto(sugerencia)} className="max-w-full rounded-full border border-amber-400/40 bg-amber-50 px-3 py-1.5 text-left text-xs font-medium text-[#0e162c] transition hover:border-amber-500 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-amber-400 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#18223f] dark:text-slate-200 dark:hover:bg-amber-400/10">{etiqueta}</button>)}
         </div>
       </div>}
       <form onSubmit={enviar} className="flex shrink-0 gap-2 border-t border-amber-400/20 p-3">
-        <input ref={inputRef} aria-label="Escribe tu pregunta para Uriel" value={pregunta} onChange={event => setPregunta(event.target.value)} maxLength={600} placeholder="Pregúntale a Uriel…" className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-base text-slate-900 outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/25 dark:border-slate-700 dark:bg-[#18223f] dark:text-white sm:text-sm" />
+        <input ref={inputRef} aria-label="Escribe tu pregunta para Uriel" value={pregunta} onChange={event => setPregunta(event.target.value)} onBlur={() => setTecladoVisible(false)} maxLength={600} placeholder="Pregúntale a Uriel…" className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-base text-slate-900 outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/25 dark:border-slate-700 dark:bg-[#18223f] dark:text-white sm:text-sm" />
         <button type="submit" disabled={cargando || !pregunta.trim()} aria-label="Enviar pregunta a Uriel" className="rounded-lg bg-amber-400 px-3 text-[#0e162c] hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-amber-600 disabled:opacity-50"><Send size={18} /></button>
       </form>
       </section>

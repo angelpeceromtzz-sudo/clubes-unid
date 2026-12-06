@@ -47,7 +47,7 @@ function respuesta(sql, params = []) {
   if (/FROM usuarios u[\s\S]*WHERE u\.id_usuario = \$1/.test(texto) && !/ANY\(\$2::int\[\]\)/.test(texto)) return { rows: Number(params[0]) === 55 ? [persona] : [] };
   if (/ANY\(\$2::int\[\]\)/.test(texto)) {
     assert.deepEqual(params[1], [1, 2, 5, 6]);
-    return { rows: [{ ...persona, institutional_id: 'U12345', matricula: '202412345', cuatrimestre: 4, licenciatura: 'Arquitectura', telefono_celular: '9991234567', telefono_contacto: '9997654321', fecha_nacimiento: '2004-05-10' }] };
+    return { rows: [{ ...(Number(params[0]) === 56 ? diana : persona), institutional_id: 'U12345', matricula: '202412345', cuatrimestre: 4, licenciatura: 'Arquitectura', telefono_celular: '9991234567', telefono_contacto: '9997654321', fecha_nacimiento: '2004-05-10' }] };
   }
   if (/FROM inscripciones i/.test(texto)) return { rows: [{ id_club: 10, nombre_club: 'Club de Boxeo', estatus: 'activo', fecha_inscripcion: '2025-01-01' }] };
   if (/FROM formularios f JOIN clubes/.test(texto)) return { rows: [{ id_club: 10, nombre_club: 'Club de Boxeo', status: 'Miembro oficial', bloque_asignado: 'A', fecha_envio: '2025-01-01' }] };
@@ -85,13 +85,14 @@ async function consultar(cuerpo, rol = 7) {
   return { status: res.status, datos: await res.json(), cache: res.headers.get('cache-control') };
 }
 
-test('un saludo seguido de nombre ofrece abrir el expediente, sin incluir datos privados ni usar Gemini', async () => {
+test('un saludo seguido de nombre abre directamente el expediente sin usar Gemini', async () => {
   const { status, datos, cache } = await consultar({ pregunta: 'hola Diana oRTIZ' });
   assert.equal(status, 200);
   assert.match(cache, /private, no-store/);
-  assert.match(datos.respuesta, /Encontré a Diana Ortiz.*¿Quieres abrir su expediente\?/);
-  assert.equal(datos.persona.id, 56);
-  assert.equal(datos.expediente, undefined);
+  assert.equal(datos.respuesta, 'Expediente de Diana Ortiz');
+  assert.equal(datos.expediente.id, 56);
+  assert.equal(datos.expediente.expediente.perfil.nombre_completo, 'Diana Ortiz');
+  assert.equal(datos.persona, undefined);
   assert.equal(consultas.at(-1), '%diana ortiz%');
 });
 
@@ -112,9 +113,8 @@ test('una pregunta de seguimiento conserva a la persona y sigue sin abrir la tar
   assert.equal(datos.expediente, undefined);
 });
 
-test('responder sí al ofrecimiento abre la tarjeta de expediente', async () => {
-  const primera = await consultar({ pregunta: 'Carlos Alberto Mendez Rivas' });
-  const { status, datos } = await consultar({ pregunta: 'Sí', contexto: primera.datos.contexto, historial: [{ rol: 'asistente', texto: primera.datos.respuesta }] });
+test('un nombre completo abre el expediente estudiantil de un responsable del mural', async () => {
+  const { status, datos } = await consultar({ pregunta: 'Carlos Alberto Mendez Rivas' });
   assert.equal(status, 200);
   assert.equal(datos.expediente.expediente.perfil.matricula, '202412345');
 });

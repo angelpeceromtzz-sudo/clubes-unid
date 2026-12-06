@@ -26,6 +26,8 @@ before(async () => {
       const nombre = String(params[0]).replaceAll('%', '');
       return { rows: usuarios.filter(usuario => usuario.nombre_completo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(nombre)) };
     }
+    if (/ANY\(\$2::int\[\]\)/.test(String(sql))) return { rows: usuarios.filter(usuario => usuario.id_usuario === params[0]) };
+    if (/FROM inscripciones i|FROM formularios f JOIN clubes|GROUP BY s\.id_club|JOIN periodos_actividad p|FROM actividades_asistencias aa|FROM actividades_registros r|FROM expediente_reconocimientos er/.test(String(sql))) return { rows: [] };
     throw new Error('Consulta inesperada en la prueba de nombres');
   };
   const app = express();
@@ -48,19 +50,21 @@ async function preguntar(pregunta) {
   return { status: res.status, datos: await res.json() };
 }
 
-test('Laura busca a una persona y ofrece el expediente sin saludar al usuario', async () => {
+test('Laura abre directamente el expediente cuando hay una sola coincidencia', async () => {
   const { status, datos } = await preguntar('Laura');
   assert.equal(status, 200);
-  assert.match(datos.respuesta, /Encontré a Laura Ramírez.*¿Quieres abrir su expediente\?/);
-  assert.equal(datos.persona.id, 31);
-  assert.equal(datos.expediente, undefined);
+  assert.equal(datos.respuesta, 'Expediente de Laura Ramírez');
+  assert.equal(datos.expediente.id, 31);
+  assert.equal(datos.expediente.expediente.perfil.nombre_completo, 'Laura Ramírez');
+  assert.equal(datos.persona, undefined);
 });
 
 test('un nombre compartido pide el apellido', async () => {
   const { status, datos } = await preguntar('Ana');
   assert.equal(status, 200);
-  assert.match(datos.respuesta, /Encontré varias personas.*nombre completo/);
+  assert.match(datos.respuesta, /Encontré varias personas llamadas Ana.*apellidos/);
   assert.equal(datos.persona, undefined);
+  assert.equal(datos.expediente, undefined);
 });
 
 test('un nombre ausente pide más datos sin inventar una persona', async () => {

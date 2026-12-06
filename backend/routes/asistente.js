@@ -198,10 +198,18 @@ router.post('/consultar', async (req, res) => {
     }
     const comparacion = respuestaComparacion(tipo, rows, pregunta);
     if (comparacion) return responder(res, { respuesta: comparacion, tipo, rows, pregunta, rol: req.user.id_rol });
-    if (tipo === 'usuarios' && rows.length !== 1) return res.json({ respuesta: rows.length ? 'Encontré varias personas. Indica un nombre completo, correo o matrícula para identificar a la persona.' : 'No encontré una persona con esos datos.', referencias: [] });
+    if (tipo === 'usuarios' && rows.length !== 1) {
+      const respuesta = !rows.length
+        ? 'No encontré una persona con esos datos.'
+        : nombreSolo
+          ? `Encontré varias personas llamadas ${preguntaPersona}. Dime sus apellidos para abrir el expediente correcto.`
+          : 'Encontré varias personas. Indica un nombre completo, correo o matrícula para identificar a la persona.';
+      return res.json({ respuesta, referencias: [] });
+    }
     if (tipo === 'usuarios' && (pareceNombre || nombreSolo) && preguntaPersona === busqueda) {
       const usuario = rows[0];
-      return responder(res, { respuesta: `Encontré a ${usuario.nombre_completo} (${usuario.rol.replaceAll('_', ' ')}). ¿Quieres abrir su ${tieneExpedienteEstudiantil(usuario.id_rol) ? 'expediente' : 'ficha'}?`, tipo, rows, rol: req.user.id_rol, extra: { persona: { id: usuario.id_usuario, nombre: usuario.nombre_completo } } });
+      const ficha = await obtenerFichaUsuario(usuario);
+      return responder(res, { respuesta: `${ficha.expediente ? 'Expediente' : 'Ficha'} de ${ficha.nombre}`, tipo, rows, rol: req.user.id_rol, extra: { expediente: ficha } });
     }
     if (tipo === 'usuarios' && /\brol\b|\bperfil\b/i.test(pregunta)) {
       const usuario = rows[0];
