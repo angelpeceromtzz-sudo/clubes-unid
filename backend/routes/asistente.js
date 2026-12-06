@@ -101,6 +101,10 @@ router.post('/consultar', async (req, res) => {
   const historial = Array.isArray(req.body?.historial) ? req.body.historial.slice(-6).filter(item => ['usuario', 'asistente'].includes(item?.rol) && typeof item.texto === 'string').map(item => ({ rol: item.rol, texto: item.texto.slice(0, 400) })) : [];
   if (!pregunta || pregunta.length > 600) return res.status(400).json({ error: 'Escribe una pregunta de hasta 600 caracteres.' });
   try {
+    const saludo = pregunta.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[¡!¿?.,]/g, '').trim();
+    if (/^(?:hola|buenos dias|buenas tardes|buenas noches|buenas|hey|que tal)(?: uriel)?$/.test(saludo)) {
+      return responder(res, { respuesta: '¡Hola! Soy Uriel 🐺. Puedo ayudarte a consultar clubes, actividades, expedientes estudiantiles y el Modelo Vive. ¿Qué te gustaría saber?', tipo: 'saludo', rows: [], rol: req.user.id_rol });
+    }
     if (pideAlumnosCercaVive(pregunta, req.body?.contexto)) {
       const rows = await obtenerAlumnosCercaVive();
       if (!rows.length) return responder(res, { respuesta: 'No encontré estudiantes con evidencias parciales de esta rúbrica Vive. Solo cuentan asistencias confirmadas en Trineo y Misiones, y al menos 80% de asistencia a clubes.', tipo: 'mfi_cercanos', rows, rol: req.user.id_rol });
@@ -226,6 +230,11 @@ router.post('/consultar', async (req, res) => {
     return responder(res, { respuesta, tipo, rows, datos, pregunta, rol: req.user.id_rol, extra: { referencias } });
   } catch (error) {
     console.error('Error del asistente:', error.message);
+    if (error.message === 'GEMINI_NOT_CONFIGURED') return res.status(503).json({ error: 'Uriel necesita una clave de Gemini. Revisa GEMINI_API_KEY en el backend de Render.' });
+    if (error.message === 'INVALID_MODEL' || error.message === 'GEMINI_HTTP_404') return res.status(502).json({ error: 'El modelo de Gemini no está disponible. Revisa GEMINI_MODEL en el backend de Render.' });
+    if (/^GEMINI_HTTP_(?:401|403)$/.test(error.message)) return res.status(502).json({ error: 'Gemini rechazó la clave o sus permisos. Revisa GEMINI_API_KEY en el backend de Render.' });
+    if (error.message === 'GEMINI_HTTP_429') return res.status(502).json({ error: 'Gemini alcanzó su límite de solicitudes. Intenta de nuevo en unos minutos.' });
+    if (error.message === 'GEMINI_TIMEOUT' || error.message === 'GEMINI_HTTP_503') return res.status(502).json({ error: 'Gemini está tardando en responder. Intenta de nuevo en un momento.' });
     return res.status(502).json({ error: 'No pude responder en este momento. Intenta de nuevo.' });
   }
 });
