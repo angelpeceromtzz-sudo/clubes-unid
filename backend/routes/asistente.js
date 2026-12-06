@@ -4,7 +4,7 @@ import pool from '../db.js';
 import { obtenerFichaUsuario } from '../lib/asistenteFichaUsuario.js';
 import { obtenerAlumnoMasClubes, obtenerAlumnosCercaVive, obtenerAlumnosCumplenVive, obtenerMayorExpediente } from '../lib/asistenteExpediente.js';
 import { pideAlumnosCercaVive, pideAlumnosCumplenVive, responderMfi } from '../lib/asistenteMfi.js';
-import { esSeguimientoExpediente, extraerBusquedaPersona, pideAlumnoMasClubes, pideMayorExpediente, prepararDatosExpediente, responderConsultaExpediente, solicitaExpedienteCompleto } from '../lib/asistenteRespuestaExpediente.js';
+import { esNombreSolo, esSeguimientoExpediente, extraerBusquedaPersona, pideAlumnoMasClubes, pideMayorExpediente, prepararDatosExpediente, responderConsultaExpediente, solicitaExpedienteCompleto } from '../lib/asistenteRespuestaExpediente.js';
 import { detalleClub, detalleActividad, estadisticasClubes, estadisticasActividades } from '../lib/asistenteCatalogo.js';
 import { crearPresentacion } from '../lib/asistentePresentacion.js';
 import { respuestaComparacion, usarContextoPrevio } from '../lib/asistenteSeguimiento.js';
@@ -101,10 +101,6 @@ router.post('/consultar', async (req, res) => {
   const historial = Array.isArray(req.body?.historial) ? req.body.historial.slice(-6).filter(item => ['usuario', 'asistente'].includes(item?.rol) && typeof item.texto === 'string').map(item => ({ rol: item.rol, texto: item.texto.slice(0, 400) })) : [];
   if (!pregunta || pregunta.length > 600) return res.status(400).json({ error: 'Escribe una pregunta de hasta 600 caracteres.' });
   try {
-    const saludo = pregunta.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[¡!¿?.,]/g, '').trim();
-    if (/^(?:hola|buenos dias|buenas tardes|buenas noches|buenas|hey|que tal)(?: uriel)?$/.test(saludo)) {
-      return responder(res, { respuesta: '¡Hola! Soy Uriel 🐺. Puedo ayudarte a consultar clubes, actividades, expedientes estudiantiles y el Modelo Vive. ¿Qué te gustaría saber?', tipo: 'saludo', rows: [], rol: req.user.id_rol });
-    }
     if (pideAlumnosCercaVive(pregunta, req.body?.contexto)) {
       const rows = await obtenerAlumnosCercaVive();
       if (!rows.length) return responder(res, { respuesta: 'No encontré estudiantes con evidencias parciales de esta rúbrica Vive. Solo cuentan asistencias confirmadas en Trineo y Misiones, y al menos 80% de asistencia a clubes.', tipo: 'mfi_cercanos', rows, rol: req.user.id_rol });
@@ -164,8 +160,10 @@ router.post('/consultar', async (req, res) => {
     const rolPersonas = detectarConsultaPersonasPorRol(pregunta);
     const preguntaPersona = pregunta.replace(/^\s*(?:hola|buenos d[ií]as|buenas tardes|buenas noches)\b[\s,!.:-]+/i, '').trim();
     const pareceNombre = !rolPersonas && /^[\p{L}][\p{L}\s.'-]{5,99}$/u.test(preguntaPersona) && preguntaPersona.split(/\s+/).length >= 2 && !/\b(?:qu[eé]|qui[eé]n|cu[aá]nt[oa]s?|c[oó]mo|d[oó]nde|cu[aá]ndo|tiene|hay|clubes?|actividades?|rol|expediente|ficha|asistencia|postulaciones?)\b/i.test(preguntaPersona);
+    const nombreSolo = !rolPersonas && esNombreSolo(preguntaPersona);
     const busquedaPersona = !rolPersonas ? extraerBusquedaPersona(preguntaPersona) : null;
-    const coincidenciasNombre = pareceNombre || busquedaPersona ? await consultas.usuarios(busquedaPersona || preguntaPersona) : [];
+    const coincidenciasNombre = pareceNombre || nombreSolo || busquedaPersona ? await consultas.usuarios(busquedaPersona || preguntaPersona) : [];
+    if (nombreSolo && !coincidenciasNombre.length) return responder(res, { respuesta: 'No encontré una persona con ese nombre. Si tienes su apellido, correo o matrícula, dímelo.', tipo: 'usuarios', rows: [], rol: req.user.id_rol });
     const seguimientoExpediente = contextoPrevio?.tipo === 'usuarios' && !busquedaPersona && esSeguimientoExpediente(pregunta);
     const pideTotalAlumnos = !contextoPrevio && /(?:cu[aá]ntos?|n[uú]mero|total|cantidad)/i.test(pregunta) && /(?:alumnos?|estudiantes?)/i.test(pregunta) && !/(?:club|actividad|inscri|asist)/i.test(pregunta);
     const pideTotalRoles = !contextoPrevio && /(?:cu[aá]ntos?|n[uú]mero|total|cantidad)/i.test(pregunta) && /(?:rol(?:es)?|usuarios?|rector[ií]a|coordinaci[oó]n|administradores?|presidentes?|vicepresidentes?|responsables?)/i.test(pregunta) && !/(?:club|actividad|inscri|asist)/i.test(pregunta);
@@ -201,7 +199,7 @@ router.post('/consultar', async (req, res) => {
     const comparacion = respuestaComparacion(tipo, rows, pregunta);
     if (comparacion) return responder(res, { respuesta: comparacion, tipo, rows, pregunta, rol: req.user.id_rol });
     if (tipo === 'usuarios' && rows.length !== 1) return res.json({ respuesta: rows.length ? 'Encontré varias personas. Indica un nombre completo, correo o matrícula para identificar a la persona.' : 'No encontré una persona con esos datos.', referencias: [] });
-    if (tipo === 'usuarios' && pareceNombre && preguntaPersona === busqueda) {
+    if (tipo === 'usuarios' && (pareceNombre || nombreSolo) && preguntaPersona === busqueda) {
       const usuario = rows[0];
       return responder(res, { respuesta: `Encontré a ${usuario.nombre_completo} (${usuario.rol.replaceAll('_', ' ')}). ¿Quieres abrir su ${tieneExpedienteEstudiantil(usuario.id_rol) ? 'expediente' : 'ficha'}?`, tipo, rows, rol: req.user.id_rol, extra: { persona: { id: usuario.id_usuario, nombre: usuario.nombre_completo } } });
     }

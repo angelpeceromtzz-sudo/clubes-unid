@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { esSeguimientoExpediente, extraerBusquedaPersona, pideAlumnoMasClubes, pideMayorExpediente, prepararDatosExpediente, responderConsultaExpediente, solicitaExpedienteCompleto } from '../lib/asistenteRespuestaExpediente.js';
+import { esNombreSolo, esSeguimientoExpediente, extraerBusquedaPersona, pideAlumnoMasClubes, pideMayorExpediente, prepararDatosExpediente, responderConsultaExpediente, solicitaExpedienteCompleto } from '../lib/asistenteRespuestaExpediente.js';
 import { resumirExpediente } from '../lib/resumirExpediente.js';
 
 const ficha = {
@@ -76,6 +76,14 @@ test('extrae un nombre, correo o matrícula de una pregunta natural', () => {
   assert.equal(extraerBusquedaPersona('Expediente Carlos Alberto Méndez Rivas'), 'Carlos Alberto Méndez Rivas');
   assert.equal(extraerBusquedaPersona('¿Cuál es la matrícula de carlos@unid.mx?'), 'carlos@unid.mx');
   assert.equal(extraerBusquedaPersona('¿Qué carrera estudia 202412345?'), '202412345');
+});
+
+test('un nombre aislado se distingue de saludos y temas del sistema', () => {
+  assert.equal(esNombreSolo('Laura'), true);
+  assert.equal(esNombreSolo('laura'), true);
+  assert.equal(esNombreSolo('hola'), false);
+  assert.equal(esNombreSolo('Vive'), false);
+  assert.equal(esNombreSolo('Misiones'), false);
 });
 
 test('detecta la consulta del expediente con más registros sin confundirla con otras métricas', () => {

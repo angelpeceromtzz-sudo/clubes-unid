@@ -1,9 +1,15 @@
 const normalizar = texto => String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const palabrasGenerales = new Set(['hola', 'buenas', 'hey', 'gracias', 'ayuda', 'uriel', 'vive', 'mfi', 'misiones', 'trineo', 'club', 'clubes', 'actividad', 'actividades', 'alumno', 'alumnos', 'estudiante', 'estudiantes', 'expediente', 'mural', 'coordinacion', 'rectoria', 'admin', 'administrador', 'correo', 'rol', 'roles', 'si', 'no']);
 const fecha = valor => valor instanceof Date ? valor.toISOString().slice(0, 10) : valor ? String(valor).slice(0, 10) : null;
 const lista = (registros, formatear, maximo = 6) => {
   const visibles = registros.slice(0, maximo).map(formatear).join('; ');
   return `${visibles}${registros.length > maximo ? `; y ${registros.length - maximo} más` : ''}.`;
 };
+
+export function esNombreSolo(pregunta) {
+  const texto = String(pregunta || '').trim();
+  return /^[\p{L}][\p{L}'-]{2,49}$/u.test(texto) && !palabrasGenerales.has(normalizar(texto));
+}
 
 export function pideMayorExpediente(pregunta) {
   const texto = normalizar(pregunta);

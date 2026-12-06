@@ -56,13 +56,10 @@ async function preguntar(pregunta, contexto) {
   return { status: res.status, datos: await res.json() };
 }
 
-test('Uriel responde un saludo sin Gemini y explica cuando falta la clave para otras preguntas', async () => {
+test('un saludo sencillo usa Gemini y avisa cuando falta la clave', async () => {
   const saludo = await preguntar('hola');
-  assert.equal(saludo.status, 200);
-  assert.match(saludo.datos.respuesta, /¡Hola! Soy Uriel/);
-  const otraPregunta = await preguntar('¿Me puedes ayudar?');
-  assert.equal(otraPregunta.status, 503);
-  assert.match(otraPregunta.datos.error, /GEMINI_API_KEY/);
+  assert.equal(saludo.status, 503);
+  assert.match(saludo.datos.error, /GEMINI_API_KEY/);
 });
 
 test('Uriel explica Vive y sigue la conversación con fuente sin depender de Gemini', async () => {
