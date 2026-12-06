@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { api, getSession, clearSession, actualizarUsuarioSesion } from '../services/api';
 import {
+  obtenerCuentaConfiable,
   iniciarSesionAlmacenada,
   revocarCuentaConfiableEnServidor,
   renovarSesionConfiable,
@@ -271,6 +272,13 @@ export function ProveedorAutenticacion({ children: hijos }) {
   }, []);
 
   const idUsuario = idDeUsuario(usuario);
+  // Solo quienes entraron con OTP y marcaron «Recordar cuenta» tienen una
+  // cuenta confiable en este navegador; el acceso con contraseña la revoca.
+  const cuentaConfiable = obtenerCuentaConfiable();
+  const tieneDispositivoConfiable = !!cuentaConfiable
+    && idUsuario != null
+    && String(cuentaConfiable.id_usuario) === String(idUsuario);
+
   const obtenerDatosPanel = useCallback(async () => {
     try {
       const inscripcion = await api.getInscripcionActiva();
@@ -305,7 +313,8 @@ export function ProveedorAutenticacion({ children: hijos }) {
         usuario, authReady,
         iniciarSesion, iniciarSesionMicrosoft, iniciarSesionOtp, iniciarSesionConfiable,
         cerrarSesion, olvidarDispositivo,
-        estaAutenticado, esAdmin, esCoordinacion, esAdminOCoordinacion,
+        estaAutenticado, tieneDispositivoConfiable,
+        esAdmin, esCoordinacion, esAdminOCoordinacion,
         esResponsableClub, esLiderClub, esRectoria,
         esResponsableMural, puedeGestionarMural, puedeGestionarNoticias, puedeAprobarNoticias,
         tieneInscripcionActiva, clubesPostulados,

@@ -3,7 +3,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { Icono } from './Icono';
 import { ModalBase } from './ModalBase';
 
-export function ModalCerrarSesion({ show, onClose, onCerrarSesion, onOlvidarDispositivo }) {
+export function ModalCerrarSesion({ show, onClose, onCerrarSesion, onOlvidarDispositivo, mostrarOlvidarDispositivo = false }) {
   const { tema } = useTheme();
   const baseBoton = 'w-full flex items-center gap-3 rounded-xl px-5 py-3.5 text-left transition cursor-pointer active:scale-[0.99] text-sm font-bold';
 
@@ -29,23 +29,25 @@ export function ModalCerrarSesion({ show, onClose, onCerrarSesion, onOlvidarDisp
           Cerrar sesión
         </button>
 
-        <button
-          type="button"
-          onClick={onOlvidarDispositivo}
-          className={`${baseBoton} border ${
-            tema.isDark
-              ? 'border-slate-600 text-slate-200 hover:bg-slate-800'
-              : 'border-slate-300 text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          <Icono nombre="trash" strokeWidth={2} className="h-5 w-5 shrink-0" />
-          <span>
-            Cerrar sesión y olvidar este dispositivo
-            <span className={`mt-0.5 block text-xs font-normal ${tema.subtitle}`}>
-              Necesitarás un código OTP la próxima vez que inicies sesión en este navegador.
+        {mostrarOlvidarDispositivo && (
+          <button
+            type="button"
+            onClick={onOlvidarDispositivo}
+            className={`${baseBoton} border ${
+              tema.isDark
+                ? 'border-slate-600 text-slate-200 hover:bg-slate-800'
+                : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <Icono nombre="trash" strokeWidth={2} className="h-5 w-5 shrink-0" />
+            <span>
+              Cerrar sesión y olvidar este dispositivo
+              <span className={`mt-0.5 block text-xs font-normal ${tema.subtitle}`}>
+                Necesitarás un código OTP la próxima vez que inicies sesión en este navegador.
+              </span>
             </span>
-          </span>
-        </button>
+          </button>
+        )}
 
         <button
           type="button"

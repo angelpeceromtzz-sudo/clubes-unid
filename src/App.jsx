@@ -49,6 +49,7 @@ import { ModalConsentimientoLegal } from './components/legal/ModalConsentimiento
 import { api, request } from './services/api';
 
 import PaginaEncuesta from './pages/PaginaEncuesta';
+import { PaginaInicioSesionAdmin } from './pages/PaginaInicioSesionAdmin';
 import { PaginaNoEncontrada } from './pages/PaginaNoEncontrada';
 import { useAuthRedirect } from './hooks/useAuthRedirect';
 import { useEstadoOnboarding } from './hooks/useEstadoOnboarding';
@@ -87,7 +88,6 @@ function PerfilPorIdentificador() {
     return <Navigate to={`/usuarios/${idUsuario}/perfil`} replace />;
   }
 
-  const esAlumno = usuario?.id_rol === 1;
   const opciones = d.club ? ELEMENTOS_NAV_ALUMNO : [
     { key: 'postulaciones', label: 'Mis postulaciones', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5h6M9 12h6M9 16h6' },
     ...ELEMENTOS_NAV_ALUMNO.filter((item) => item.key === 'mis-actividades'),
@@ -190,13 +190,14 @@ const RUTAS_CONOCIDAS = [
   '/noticias',
   '/eventos',
   '/calendario',
+  '/admin/inicio-sesion',
   '/admin/panel',
   '/rectoria/panel',
   '/mural/panel',
 ];
 
 function App() {
-  const { estaAutenticado, authReady, esAdmin, esCoordinacion, esResponsableClub, esRectoria, esResponsableMural, usuario, cerrarSesion, olvidarDispositivo, iniciarSesionConfiable, tieneInscripcionActiva } = useAutenticacion();
+  const { estaAutenticado, authReady, tieneDispositivoConfiable, esAdmin, esCoordinacion, esResponsableClub, esRectoria, esResponsableMural, usuario, cerrarSesion, olvidarDispositivo, iniciarSesionConfiable, tieneInscripcionActiva } = useAutenticacion();
   const { itemsNav: panelItemsNav, onNavChange: panelOnNavChange } = usePanelNav();
   const { actualizacionesAbiertas } = useNoticias();
   const { tema, modoOscuro } = useTheme();
@@ -450,6 +451,20 @@ function App() {
     );
   }
 
+  // El acceso de administración vive fuera del modal OTP y del layout del
+  // sistema: es una pantalla de login simple, igual que la encuesta pública.
+  if (location.pathname === '/admin/inicio-sesion') {
+    return (
+      <>
+        <ScrollAlInicio />
+        <PaginaInicioSesionAdmin
+          onSuccess={handleLoginSuccess}
+          onAceptarLegal={aceptarLegalDesdeLogin}
+        />
+      </>
+    );
+  }
+
   // Una URL que no coincide con ninguna ruta declarada se muestra sin navbar,
   // sin navegación inferior ni pie: solo la página 404.
   const esRutaConocida = RUTAS_CONOCIDAS.some((ruta) => matchPath({ path: ruta, end: true }, location.pathname));
@@ -571,6 +586,7 @@ return (
         onClose={() => setConfirmarLogout(false)}
         onCerrarSesion={handleLogout}
         onOlvidarDispositivo={handleForgetDevice}
+        mostrarOlvidarDispositivo={tieneDispositivoConfiable}
       />
 
       {showLogin && (

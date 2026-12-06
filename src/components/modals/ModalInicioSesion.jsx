@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useAutenticacion } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { api } from '../../services/api';
@@ -7,6 +7,7 @@ import { Alerta } from '../ui/Alerta';
 import { AutocompletadoCorreo } from '../ui/AutocompletadoCorreo';
 // Azure/Microsoft login deshabilitado temporalmente en frontend.
 import { BotonCerrar } from '../ui/BotonCerrar';
+import { CheckboxesLegales } from '../ui/CheckboxesLegales';
 import { Icono } from '../ui/Icono';
 import { CampoTexto } from '../ui/CampoTexto';
 import { EntradaCodigoOtp } from '../ui/EntradaCodigoOtp';
@@ -41,7 +42,6 @@ const OTP_HABILITADO = esOtpHabilitado(import.meta.env.VITE_AUTH_OTP_ENABLED);
 
 const VISTA = Object.freeze({
   OPCIONES: 'opciones',
-  LOCAL: 'local',
   OTP_CORREO: 'otp-correo',
   OTP_CODIGO: 'otp-codigo',
   OTP_NOMBRE: 'otp-nombre',
@@ -88,22 +88,6 @@ function IndicadorEspera({ segundos, prefijo = 'Podrás solicitar otro código e
   );
 }
 
-function CheckboxesLegales({ esOscuro, terminos, privacidad, rutaOrigen, onTerminos, onPrivacidad, onLeido }) {
-  const estadoDocumento = { desdeLogin: true, rutaOrigen };
-  return (
-    <div className={`space-y-1.5 rounded-xl border p-2.5 ${esOscuro ? 'border-slate-700/70 bg-slate-800/30' : 'border-slate-200 bg-slate-50'}`}>
-      <label className={`flex cursor-pointer items-start gap-2 text-xs leading-snug ${esOscuro ? 'text-slate-300' : 'text-slate-600'}`}>
-        <input type="checkbox" checked={terminos} onChange={(evento) => onTerminos(evento.target.checked)} className="mt-0.5 cursor-pointer accent-amber-400" />
-        <span>Acepto los <Link to="/terminos" state={estadoDocumento} onClick={(evento) => { evento.stopPropagation(); onLeido('terminos'); }} className="cursor-pointer font-bold text-amber-500 underline">Términos y condiciones</Link>.</span>
-      </label>
-      <label className={`flex cursor-pointer items-start gap-2 text-xs leading-snug ${esOscuro ? 'text-slate-300' : 'text-slate-600'}`}>
-        <input type="checkbox" checked={privacidad} onChange={(evento) => onPrivacidad(evento.target.checked)} className="mt-0.5 cursor-pointer accent-amber-400" />
-        <span>He leído y acepto el <Link to="/privacidad" state={estadoDocumento} onClick={(evento) => { evento.stopPropagation(); onLeido('privacidad'); }} className="cursor-pointer font-bold text-amber-500 underline">Aviso de privacidad</Link>.</span>
-      </label>
-    </div>
-  );
-}
-
 function CheckboxRecordarCuenta({ esOscuro, checked, onChange }) {
   return (
     <label className={`flex cursor-pointer items-start gap-2 rounded-xl border p-2.5 text-xs leading-snug ${
@@ -121,10 +105,9 @@ function CheckboxRecordarCuenta({ esOscuro, checked, onChange }) {
 export function ModalInicioSesion({ onClose, onAceptarLegal }) {
   const { modoOscuro } = useTheme();
   const location = useLocation();
-  const { iniciarSesion, iniciarSesionOtp } = useAutenticacion();
+  const { iniciarSesionOtp } = useAutenticacion();
   const [vista, setVista] = useState(VISTA.OPCIONES);
   const [correo, setCorreo] = useState('');
-  const [password, setPassword] = useState('');
   const [codigo, setCodigo] = useState('');
   const [nombre, setNombre] = useState('');
   const [error, setError] = useState('');
@@ -134,7 +117,6 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
   const [mensaje, setMensaje] = useState('');
   const [correoTocado, setCorreoTocado] = useState(false);
   const [nombreTocado, setNombreTocado] = useState(false);
-  const [cargando, setCargando] = useState(false);
   const [cargandoOtp, setCargandoOtp] = useState(false);
   const [cooldownReenvio, setCooldownReenvio] = useState(0);
   const [cooldownVerificacion, setCooldownVerificacion] = useState(0);
@@ -167,7 +149,6 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
   function cerrarModal() {
     setVista(VISTA.OPCIONES);
     setCorreo('');
-    setPassword('');
     setCodigo('');
     setNombre('');
     setError('');
@@ -177,7 +158,6 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
     setMensaje('');
     setCorreoTocado(false);
     setNombreTocado(false);
-    setCargando(false);
     setCargandoOtp(false);
     setCooldownReenvio(0);
     setCooldownVerificacion(0);
@@ -194,7 +174,6 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
 
   function irAOpciones() {
     setVista(VISTA.OPCIONES);
-    setPassword('');
     setNombre('');
     setError('');
     setErrorCorreo('');
@@ -232,8 +211,7 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
     limpiarMetodoPendiente();
     setSolicitoAceptarLegal(false);
     setError('');
-    if (metodo === 'otp') irAOtpCorreo();
-    else setVista(VISTA.LOCAL);
+    irAOtpCorreo();
   }
 
   // Marca el documento como leído al abrirlo desde el enlace. No avanza de
@@ -254,7 +232,7 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
       : terminosOtp && valor;
     if (!ambosAceptados || !metodoPendiente) return;
 
-    setVista(metodoPendiente === 'otp' ? VISTA.OTP_CORREO : VISTA.LOCAL);
+    setVista(VISTA.OTP_CORREO);
     setMetodoPendiente('');
     limpiarMetodoPendiente();
     setSolicitoAceptarLegal(false);
@@ -282,38 +260,6 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
     }
 
     irAOpciones();
-  }
-
-  async function manejarEnvio(e) {
-    e.preventDefault();
-    setError('');
-
-    if (cargando) {
-      return;
-    }
-
-    if (!documentosAceptados) {
-      setError('Acepta los Términos y condiciones y la Política de privacidad antes de iniciar sesión.');
-      return;
-    }
-
-    if (!correo.trim() || !password.trim()) {
-      setError('Todos los campos son obligatorios');
-      return;
-    }
-
-    setCargando(true);
-    const result = await iniciarSesion(correo.trim(), password);
-
-    if (!result.ok) {
-      setCargando(false);
-      setError(result.error);
-      return;
-    }
-
-    setCargando(false);
-    setAutenticadoPendienteLegal(true);
-    await completarInicioSesion();
   }
 
   async function solicitarCodigo({ reenvio = false } = {}) {
@@ -548,9 +494,7 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
       panelClassName={`${
         esOscuro ? 'bg-[#0e162c] border border-slate-700/30' : 'bg-white border border-slate-200/70 shadow-sm'
       }`}
-      innerClassName={`max-h-[92vh] overflow-y-auto overscroll-contain p-4 sm:p-6 scrollbar-amber ${
-        vista === VISTA.OTP_CORREO ? 'min-h-[70vh]' : ''
-      }`}
+      innerClassName="max-h-[92vh] overflow-y-auto overscroll-contain p-4 sm:p-6 scrollbar-amber"
     >
       {vista === VISTA.OPCIONES ? (
         <div className="flex items-start justify-between gap-4 mb-4">
@@ -646,33 +590,6 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
             )}
           </div>
 
-          <div className="flex items-center gap-3" aria-hidden="true">
-            <span className={`h-px flex-1 ${esOscuro ? 'bg-slate-700/70' : 'bg-slate-200'}`} />
-            <span className={`shrink-0 text-[11px] font-semibold ${esOscuro ? 'text-slate-500' : 'text-slate-500'}`}>
-              o también puedes
-            </span>
-            <span className={`h-px flex-1 ${esOscuro ? 'bg-slate-700/70' : 'bg-slate-200'}`} />
-          </div>
-
-          <button
-            type="button"
-            onClick={() => elegirMetodo('local')}
-            className={`group flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all duration-200 cursor-pointer active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80 focus-visible:ring-offset-2 ${
-              esOscuro
-                ? 'border-slate-700/60 text-slate-400 hover:border-slate-600 hover:bg-slate-800/40 hover:text-slate-200 focus-visible:ring-offset-[#0e162c]'
-                : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-offset-white'
-            }`}
-          >
-            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-              esOscuro ? 'bg-slate-800 text-slate-400 group-hover:text-slate-200' : 'bg-slate-100 text-slate-500 group-hover:text-slate-700'
-            }`}>
-              <Icono nombre="lock" strokeWidth={2} className="h-4 w-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold leading-snug">Iniciar sesión con cuenta de administrador</span>
-            </span>
-          </button>
-
           <div id="login-legal-consent" className={`space-y-1.5 rounded-xl transition-colors ${solicitoAceptarLegal && !documentosAceptados ? 'ring-1 ring-amber-400/60 p-2' : ''}`}>
             <CheckboxesLegales
               esOscuro={esOscuro}
@@ -690,54 +607,6 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
             )}
           </div>
         </div>
-      )}
-
-      {vista === VISTA.LOCAL && (
-        <form onSubmit={manejarEnvio} className="space-y-5">
-          <AutocompletadoCorreo
-            label="Correo"
-            name="correo"
-            type="email"
-            value={correo}
-            onChange={(e) => setCorreo(e.target.value)}
-            onSeleccionar={manejarSeleccionCorreo}
-            placeholder="correo@ejemplo.com"
-            autoComplete="email"
-          />
-
-          <CampoTexto
-            label="Contraseña"
-            name="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••"
-            autoComplete="current-password"
-          />
-
-          {error && (
-            <div aria-live="polite">
-              <Alerta tipo="error" mensaje={error} />
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={cargando}
-            aria-busy={cargando}
-            className={`flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 py-3.5 text-sm font-black uppercase tracking-widest text-[#0e162c] transition-all duration-200 cursor-pointer hover:bg-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${
-              esOscuro ? 'focus-visible:ring-offset-[#0e162c]' : 'focus-visible:ring-offset-white'
-            }`}
-          >
-            {cargando && (
-              <span
-                aria-hidden="true"
-                className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-              />
-            )}
-            {cargando ? 'Ingresando...' : 'Ingresar'}
-          </button>
-        </form>
       )}
 
       {vista === VISTA.OTP_CORREO && (
