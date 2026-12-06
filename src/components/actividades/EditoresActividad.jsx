@@ -175,9 +175,9 @@ export function EditorCamposActividad({ campos, plantilla, configuracion, idEdic
       {campo.ayuda && <p className={'text-sm ' + tema.subtitle}>{campo.ayuda}</p>}
       {campo.visible_si && <p className={'text-sm ' + tema.subtitle}>Se muestra cuando “{campos.find((item) => item.clave === campo.visible_si.campo)?.etiqueta}” {campo.visible_si.distinto !== undefined ? <>tenga una respuesta distinta de “{campo.visible_si.distinto}”</> : <>sea “{campo.visible_si.valor}”</>}.</p>}
       {campo.tipo === 'seleccion' && <label className={labelCls}>Opciones, una por línea<textarea className={inputCls} readOnly={opcionesFijas.includes(campo.clave)} value={campo.textoOpciones ?? (campo.opciones || []).join('\n')} rows={3} onChange={(evento) => cambiar(indice, 'textoOpciones', evento.target.value)} placeholder={campo.clave === 'talla' ? 'Escribe las tallas disponibles para esta edición' : 'Una opción por línea'} /></label>}
-      {plantilla === 'trineo' && campo.clave === 'talla' && <div className="space-y-2">
+      {campo.clave === 'talla' && <div className="space-y-2">
         <label className={labelCls}>Precio de la camisa en MXN<input className={inputCls} type="number" min={0} max={1000000} step="0.01" value={campo.precio_camisa_centavos == null ? '' : campo.precio_camisa_centavos / 100} onChange={(evento) => cambiar(indice, 'precio_camisa_centavos', evento.target.value === '' ? null : Math.round(Number(evento.target.value) * 100))} /></label>
-         <p className={'text-sm ' + tema.subtitle}>Cada participante debe comprar una playera. Define el precio y las tallas disponibles.</p>
+         <p className={'text-sm ' + tema.subtitle}>Define el precio y las tallas disponibles para la camisa de esta actividad.</p>
       </div>}
        {campo.tipo === 'numero' && <div className="grid gap-3 sm:grid-cols-2">{[['minimo', 'Mínimo'], ['maximo', 'Máximo']].map(([clave, titulo]) => <label className={labelCls} key={clave}>{titulo}<input className={inputCls} type="number" disabled={fijos.includes(campo.clave)} value={campo[clave] ?? ''} onChange={(evento) => cambiar(indice, clave, evento.target.value)} /></label>)}</div>}
        <div className="space-y-2">

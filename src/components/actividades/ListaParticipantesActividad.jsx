@@ -37,6 +37,7 @@ export function ListaParticipantesActividad({
   onActualizar,
 }) {
   const { tema, inputCls, modoOscuro, cardCls } = useTheme();
+  const tieneCamisa = (edicion?.campos_registro || []).some((campo) => campo.clave === 'talla');
   const superficieSeccion = modoOscuro ? 'border-slate-700/50 bg-[#18223f]/35' : 'border-slate-200 bg-slate-50';
   const tituloSeccion = modoOscuro ? 'text-amber-300' : 'text-amber-800';
   const [busqueda, setBusqueda] = useState('');
@@ -54,8 +55,11 @@ export function ListaParticipantesActividad({
   });
   const visibles = filtrados.slice(0, cantidadVisible);
   const conteos = Object.fromEntries(filtros.map((opcion) => [opcion.id, registros.filter(opcion.coincide).length]));
-  const confirmados = registros.filter((registro) => registro.estado === 'confirmado');
-  const tallas = confirmados.reduce((resultado, registro) => {
+  // Mantener el conjunto de registros confirmados en una variable local y
+  // estable: la vista de gestión se monta al abrir una actividad y no debe
+  // depender de una variable que pertenecía al componente anterior.
+  const vigentes = registros.filter((registro) => registro.estado === 'confirmado');
+  const tallas = vigentes.reduce((resultado, registro) => {
     const talla = registro.respuestas?.talla || registro.pedido?.lineas?.find((linea) => linea.talla)?.talla;
     if (talla) resultado[talla] = (resultado[talla] || 0) + 1;
     return resultado;
@@ -96,7 +100,7 @@ export function ListaParticipantesActividad({
       </div>}
     </div>
 
-    <section aria-label="Conteo de tallas de camisa" className="space-y-2">
+    {tieneCamisa && <section aria-label="Conteo de tallas de camisa" className="space-y-2">
       <h4 className="text-sm font-bold">Conteo de tallas de camisa</h4>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {Object.entries(tallas).length
@@ -107,7 +111,7 @@ export function ListaParticipantesActividad({
           </div>)
           : <p className={'text-sm ' + tema.subtitle}>No hay tallas registradas.</p>}
       </div>
-    </section>
+    </section>}
 
     <div className="space-y-3">
       <label className="block text-sm font-semibold">
@@ -184,7 +188,7 @@ export function ListaParticipantesActividad({
 
                   {mostrarCamisa && <section aria-label="Camisa" className={'min-w-0 rounded-lg border p-3 ' + superficieSeccion}>
                     <h4 className={'mb-2 text-xs font-bold uppercase tracking-wide ' + tituloSeccion}>Camisa</h4>
-                    <ResumenCamisaTrineo pedido={registro.pedido} campo={campoCamisa} mostrarImagen={false} enLista />
+                    <ResumenCamisaTrineo esTrineo={edicion.plantilla === 'trineo'} pedido={registro.pedido} campo={campoCamisa} mostrarImagen={false} enLista />
                   </section>}
 
                   {mostrarCartas && <section aria-label="Carta del Trineo" className={'min-w-0 space-y-3 rounded-lg border p-3 ' + superficieSeccion}>
