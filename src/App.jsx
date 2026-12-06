@@ -88,7 +88,6 @@ function PerfilPorIdentificador() {
     return <Navigate to={`/usuarios/${idUsuario}/perfil`} replace />;
   }
 
-  const esAlumno = usuario?.id_rol === 1;
   const opciones = d.club ? ELEMENTOS_NAV_ALUMNO : [
     { key: 'postulaciones', label: 'Mis postulaciones', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5h6M9 12h6M9 16h6' },
     ...ELEMENTOS_NAV_ALUMNO.filter((item) => item.key === 'mis-actividades'),
