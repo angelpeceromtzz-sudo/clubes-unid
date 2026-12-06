@@ -208,6 +208,8 @@ function App() {
   const { estado: estadoOnboarding, esAlumno: esAlumnoOnboarding, marcarCompletado: marcarCompletadoOnboarding } = useEstadoOnboarding(usuario);
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
+  const loginAbiertoPorRuta = location.state?.abrirLogin === true;
+  const mostrarModalLogin = showLogin || loginAbiertoPorRuta;
   const [confirmarLogout, setConfirmarLogout] = useState(false);
 
   useEffect(() => {
@@ -303,7 +305,7 @@ function App() {
   }, [lanzarTutorialResponsable]);
 
   useEffect(() => {
-    if (!authReady || !estaAutenticado || showLogin) return undefined;
+    if (!authReady || !estaAutenticado || mostrarModalLogin) return undefined;
     let vigente = true;
     api.get('/legal/estado').then((data) => {
       if (!vigente) return;
@@ -316,7 +318,7 @@ function App() {
       }
     });
     return () => { vigente = false; };
-  }, [authReady, estaAutenticado, showLogin, usuario?.id_usuario]);
+  }, [authReady, estaAutenticado, mostrarModalLogin, usuario?.id_usuario]);
 
   const debeAbrirOnboarding =
     authReady && estaAutenticado && esAlumnoOnboarding && estadoOnboarding === 'pendiente' && !onboardingAbierto && !consentimientoPendiente;
@@ -348,8 +350,11 @@ function App() {
 
   const handleLoginSuccess = useCallback(() => {
     setShowLogin(false);
+    if (location.state?.abrirLogin) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
     if (!actualizacionesAbiertas && location.pathname !== '/noticias' && location.pathname !== '/calendario' && !location.pathname.startsWith('/actividades')) redirigirPostLogin();
-  }, [redirigirPostLogin, location.pathname, actualizacionesAbiertas]);
+  }, [redirigirPostLogin, location.pathname, location.state, actualizacionesAbiertas, navigate]);
 
   const handleLoginClick = useCallback(async () => {
     // Tras un logout la cuenta confiable sigue en el navegador. Intenta
@@ -367,6 +372,16 @@ function App() {
     await request('/legal/aceptar', { method: 'POST', body: JSON.stringify({ terminos: true, privacidad: true }) });
     setConsentimientoPendiente(false);
   }, []);
+
+  // Al abrir un documento legal desde el login se cierra el modal para que la
+  // página no quede tapada. El botón «Volver al inicio de sesión» regresa al
+  // portal con `abrirLogin` y el efecto de abajo vuelve a mostrar el modal.
+  const abrirDocumentoLegal = useCallback((campo) => {
+    setShowLogin(false);
+    navigate(campo === 'terminos' ? '/terminos' : '/privacidad', {
+      state: { desdeLogin: true, rutaOrigen: `${location.pathname}${location.search}` },
+    });
+  }, [navigate, location.pathname, location.search]);
 
   async function handleLogout() {
     try {
@@ -444,8 +459,8 @@ function App() {
           />
           <Route path="*" element={<PaginaNoEncontrada />} />
         </Routes>
-        {showLogin && (
-          <ModalInicioSesion onClose={handleLoginSuccess} onAceptarLegal={aceptarLegalDesdeLogin} />
+        {mostrarModalLogin && (
+          <ModalInicioSesion onClose={handleLoginSuccess} onAceptarLegal={aceptarLegalDesdeLogin} onVerDocumento={abrirDocumentoLegal} />
         )}
       </>
     );
@@ -509,7 +524,7 @@ function App() {
           {esPreguntasFrecuentes && <Route path="/preguntas-frecuentes" element={<PaginaPreguntasFrecuentes />} />}
           {esLandingCampeche && <Route path="/campus/campeche" element={<PaginaConoceClubs />} />}
         </Routes>
-        {showLogin && <ModalInicioSesion onClose={handleLoginSuccess} onAceptarLegal={aceptarLegalDesdeLogin} />}
+        {mostrarModalLogin && <ModalInicioSesion onClose={handleLoginSuccess} onAceptarLegal={aceptarLegalDesdeLogin} onVerDocumento={abrirDocumentoLegal} />}
       </>
     );
   }
@@ -589,8 +604,8 @@ return (
         mostrarOlvidarDispositivo={tieneDispositivoConfiable}
       />
 
-      {showLogin && (
-        <ModalInicioSesion onClose={handleLoginSuccess} onAceptarLegal={aceptarLegalDesdeLogin} />
+      {mostrarModalLogin && (
+        <ModalInicioSesion onClose={handleLoginSuccess} onAceptarLegal={aceptarLegalDesdeLogin} onVerDocumento={abrirDocumentoLegal} />
       )}
 
       {onboardingAbiertoEfectivo && (

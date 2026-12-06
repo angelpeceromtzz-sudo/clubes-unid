@@ -17,7 +17,7 @@ export default function PaginaAvisoPrivacidad() {
         {location.state?.desdeLogin && (
           <button
             type="button"
-            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+            onClick={() => navigate('/campus/campeche/portal', { state: { abrirLogin: true } })}
             className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-widest transition-colors ${
               oscuro ? 'bg-amber-400/10 text-amber-300 hover:bg-amber-400/20' : 'bg-amber-600/10 text-amber-700 hover:bg-amber-600/20'
             }`}

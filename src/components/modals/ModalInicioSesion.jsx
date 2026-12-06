@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
 import { useAutenticacion } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { api } from '../../services/api';
@@ -12,6 +11,7 @@ import { Icono } from '../ui/Icono';
 import { CampoTexto } from '../ui/CampoTexto';
 import { EntradaCodigoOtp } from '../ui/EntradaCodigoOtp';
 import { ModalBase } from '../ui/ModalBase';
+import { ModalConfirmacionAcuerdo } from '../legal/ModalConfirmacionAcuerdo';
 import {
   LARGO_CODIGO_OTP,
   SEGUNDOS_REENVIO_OTP,
@@ -30,9 +30,9 @@ import {
 } from '../../utils/nombreOtp';
 import { validarCorreo } from '../../utils/validacionRegistro';
 import {
-  guardarDocumentoLeido,
+  guardarAceptacionDocumento,
   guardarMetodoPendiente,
-  leerDocumentosLeidos,
+  leerAceptacionDocumentos,
   leerMetodoPendiente,
   limpiarEstadoLegalTemporal,
   limpiarMetodoPendiente,
@@ -102,9 +102,8 @@ function CheckboxRecordarCuenta({ esOscuro, checked, onChange }) {
   );
 }
 
-export function ModalInicioSesion({ onClose, onAceptarLegal }) {
+export function ModalInicioSesion({ onClose, onAceptarLegal, onVerDocumento }) {
   const { modoOscuro } = useTheme();
-  const location = useLocation();
   const { iniciarSesionOtp } = useAutenticacion();
   const [vista, setVista] = useState(VISTA.OPCIONES);
   const [correo, setCorreo] = useState('');
@@ -120,16 +119,16 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
   const [cargandoOtp, setCargandoOtp] = useState(false);
   const [cooldownReenvio, setCooldownReenvio] = useState(0);
   const [cooldownVerificacion, setCooldownVerificacion] = useState(0);
-  const [terminosOtp, setTerminosOtp] = useState(() => leerDocumentosLeidos().terminos);
-  const [privacidadOtp, setPrivacidadOtp] = useState(() => leerDocumentosLeidos().privacidad);
+  const [terminosOtp, setTerminosOtp] = useState(() => leerAceptacionDocumentos().terminos);
+  const [privacidadOtp, setPrivacidadOtp] = useState(() => leerAceptacionDocumentos().privacidad);
   const [recordarCuenta, setRecordarCuenta] = useState(false);
   const [metodoPendiente, setMetodoPendiente] = useState(() => leerMetodoPendiente());
   const [solicitoAceptarLegal, setSolicitoAceptarLegal] = useState(() => Boolean(leerMetodoPendiente()));
+  const [acuerdoAbierto, setAcuerdoAbierto] = useState(false);
   const [autenticadoPendienteLegal, setAutenticadoPendienteLegal] = useState(false);
   const [guardandoLegal, setGuardandoLegal] = useState(false);
   const peticionOtpRef = useRef(false);
   const esOscuro = modoOscuro;
-  const rutaOrigen = `${location.pathname}${location.search}`;
   const documentosAceptados = terminosOtp && privacidadOtp;
   const hayCuentaAtras = cooldownReenvio > 0 || cooldownVerificacion > 0;
 
@@ -166,6 +165,7 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
     setRecordarCuenta(false);
     setMetodoPendiente('');
     setSolicitoAceptarLegal(false);
+    setAcuerdoAbierto(false);
     setAutenticadoPendienteLegal(false);
     setGuardandoLegal(false);
     limpiarEstadoLegalTemporal();
@@ -197,52 +197,50 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
     setRecordarCuenta(false);
   }
 
-  function elegirMetodo(metodo) {
-    if (!documentosAceptados) {
-      setMetodoPendiente(metodo);
-      guardarMetodoPendiente(metodo);
-      setSolicitoAceptarLegal(true);
-      setError('');
-      document.getElementById('login-legal-consent')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      return;
-    }
-
+  function continuarConMetodo() {
     setMetodoPendiente('');
     limpiarMetodoPendiente();
     setSolicitoAceptarLegal(false);
+    setAcuerdoAbierto(false);
     setError('');
     irAOtpCorreo();
   }
 
-  // Marca el documento como leído al abrirlo desde el enlace. No avanza de
-  // vista: eso lo hace aceptarDocumento cuando ambos están marcados.
-  function marcarDocumentoLeido(campo) {
-    if (campo === 'terminos') setTerminosOtp(true);
-    else setPrivacidadOtp(true);
-    guardarDocumentoLeido(campo, true);
+  function elegirMetodo() {
+    if (!documentosAceptados) {
+      setMetodoPendiente('otp');
+      guardarMetodoPendiente('otp');
+      setSolicitoAceptarLegal(true);
+      setAcuerdoAbierto(true);
+      setError('');
+      return;
+    }
+
+    continuarConMetodo();
   }
 
-  function aceptarDocumento(campo, valor) {
-    guardarDocumentoLeido(campo, valor);
+  function cambiarDocumento(campo, valor) {
+    guardarAceptacionDocumento(campo, valor);
     if (campo === 'terminos') setTerminosOtp(valor);
     else setPrivacidadOtp(valor);
 
     const ambosAceptados = campo === 'terminos'
       ? valor && privacidadOtp
       : terminosOtp && valor;
-    if (!ambosAceptados || !metodoPendiente) return;
+    if (ambosAceptados && metodoPendiente) continuarConMetodo();
+  }
 
-    setVista(VISTA.OTP_CORREO);
-    setMetodoPendiente('');
-    limpiarMetodoPendiente();
-    setSolicitoAceptarLegal(false);
-    setError('');
-    setCodigo('');
-    setNombre('');
-    setErrorCorreo('');
-    setErrorCodigo('');
-    setErrorNombre('');
-    setMensaje('');
+  function aceptarDesdeAcuerdo() {
+    guardarAceptacionDocumento('terminos', true);
+    guardarAceptacionDocumento('privacidad', true);
+    setTerminosOtp(true);
+    setPrivacidadOtp(true);
+    continuarConMetodo();
+  }
+
+  function verDocumento(campo) {
+    setAcuerdoAbierto(false);
+    onVerDocumento?.(campo);
   }
 
   function volverAtras() {
@@ -545,7 +543,7 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
             {OTP_HABILITADO && (
               <button
                 type="button"
-                onClick={() => elegirMetodo('otp')}
+                onClick={elegirMetodo}
                 className={`group flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-all duration-200 cursor-pointer active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80 focus-visible:ring-offset-2 ${
                   esOscuro
                     ? 'border-amber-400/40 bg-amber-400/[0.04] hover:border-amber-400/70 hover:bg-amber-400/[0.08] focus-visible:ring-offset-[#0e162c]'
@@ -595,16 +593,10 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
               esOscuro={esOscuro}
               terminos={terminosOtp}
               privacidad={privacidadOtp}
-              rutaOrigen={rutaOrigen}
-              onTerminos={(valor) => aceptarDocumento('terminos', valor)}
-              onPrivacidad={(valor) => aceptarDocumento('privacidad', valor)}
-              onLeido={marcarDocumentoLeido}
+              onTerminos={(valor) => cambiarDocumento('terminos', valor)}
+              onPrivacidad={(valor) => cambiarDocumento('privacidad', valor)}
+              onVerDocumento={verDocumento}
             />
-            {solicitoAceptarLegal && !documentosAceptados && (
-              <p role="status" className={`text-xs font-medium ${esOscuro ? 'text-amber-300' : 'text-amber-700'}`}>
-                Acepta ambos documentos para continuar; después seguiremos con la opción que elegiste.
-              </p>
-            )}
           </div>
         </div>
       )}
@@ -834,6 +826,18 @@ export function ModalInicioSesion({ onClose, onAceptarLegal }) {
       )}
 
         </>
+      )}
+
+      {acuerdoAbierto && (
+        <ModalConfirmacionAcuerdo
+          faltantes={[
+            ...(privacidadOtp ? [] : ['privacidad']),
+            ...(terminosOtp ? [] : ['terminos']),
+          ]}
+          onVer={verDocumento}
+          onAceptar={aceptarDesdeAcuerdo}
+          onRechazar={() => setAcuerdoAbierto(false)}
+        />
       )}
     </ModalBase>
   );
