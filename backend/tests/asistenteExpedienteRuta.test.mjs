@@ -18,6 +18,7 @@ const persona = {
   rol: 'responsable_mural',
   cuenta_activa: true,
 };
+const diana = { ...persona, id_usuario: 56, nombre_completo: 'Diana Ortiz', id_rol: 1, rol: 'alumno' };
 const consultas = [];
 const consultaOriginal = pool.query;
 
@@ -40,7 +41,8 @@ function respuesta(sql, params = []) {
   }
   if (/translate\(lower\(u\.nombre_completo\)/.test(texto)) {
     consultas.push(params[0]);
-    return { rows: String(params[0]).includes('carlos alberto mendez rivas') ? [persona] : [] };
+    const busqueda = String(params[0]);
+    return { rows: busqueda.includes('carlos alberto mendez rivas') ? [persona] : busqueda.includes('diana ortiz') ? [diana] : [] };
   }
   if (/FROM usuarios u[\s\S]*WHERE u\.id_usuario = \$1/.test(texto) && !/ANY\(\$2::int\[\]\)/.test(texto)) return { rows: Number(params[0]) === 55 ? [persona] : [] };
   if (/ANY\(\$2::int\[\]\)/.test(texto)) {
@@ -83,13 +85,14 @@ async function consultar(cuerpo, rol = 7) {
   return { status: res.status, datos: await res.json(), cache: res.headers.get('cache-control') };
 }
 
-test('un nombre solo ofrece abrir el expediente, sin incluir datos privados', async () => {
-  const { status, datos, cache } = await consultar({ pregunta: 'Carlos Alberto Mendez Rivas' });
+test('un saludo seguido de nombre ofrece abrir el expediente, sin incluir datos privados ni usar Gemini', async () => {
+  const { status, datos, cache } = await consultar({ pregunta: 'hola Diana oRTIZ' });
   assert.equal(status, 200);
   assert.match(cache, /private, no-store/);
-  assert.match(datos.respuesta, /¿Quieres abrir su expediente\?/);
-  assert.equal(datos.persona.id, 55);
+  assert.match(datos.respuesta, /Encontré a Diana Ortiz.*¿Quieres abrir su expediente\?/);
+  assert.equal(datos.persona.id, 56);
   assert.equal(datos.expediente, undefined);
+  assert.equal(consultas.at(-1), '%diana ortiz%');
 });
 
 test('preguntar por una cifra responde sin tarjeta ni Gemini', async () => {
