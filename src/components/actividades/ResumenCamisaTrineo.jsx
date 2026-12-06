@@ -18,7 +18,7 @@ export function SelectorCompraCamisa({ campo, valor, onChange }) {
     />;
 }
 
-export function ResumenCamisaTrineo({ pedido, campo, valor, onChange, mostrarImagen = true, enLista = false }) {
+export function ResumenCamisaTrineo({ pedido, campo, valor, onChange, mostrarImagen = true }) {
   const [editarTalla, setEditarTalla] = useState(false);
   if (pedido?.tipo !== 'camisa_trineo' && !campo) return null;
   const camisa = pedido?.lineas?.[0];
