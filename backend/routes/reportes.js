@@ -2,6 +2,7 @@ import { Router } from 'express';
 import pool from '../db.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { ROL_ADMIN } from '../constants/roles.js';
+import { diagnosticarEnvio } from '../lib/envioDiagnostico.js';
 
 const router = Router();
 
@@ -26,24 +27,29 @@ function generarFolio() {
   return `REP-${hoy}-${rnd}`;
 }
 
-router.post('/', async (req, res) => {
+router.post('/', diagnosticarEnvio({ prefijo: '[REPORTE]', flujo: 'reporte_problemas' }), async (req, res) => {
   try {
     const { tipo, modulo, descripcion, pasos, importancia, correo, captura_url } = req.body || {};
 
     if (!tipo || !TIPOS_PERMITIDOS.includes(String(tipo))) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'tipo_invalido' });
       return res.status(400).json({ error: 'El tipo de problema no es válido.' });
     }
     if (!modulo || String(modulo).trim().length === 0) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'modulo_requerido' });
       return res.status(400).json({ error: 'El módulo donde ocurrió es obligatorio.' });
     }
     if (!descripcion || String(descripcion).trim().length === 0) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'descripcion_requerida' });
       return res.status(400).json({ error: 'La descripción del problema es obligatoria.' });
     }
     if (!importancia || !IMPORTANCIAS_PERMITIDAS.includes(String(importancia))) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'importancia_invalida' });
       return res.status(400).json({ error: 'El nivel de importancia no es válido.' });
     }
     const correoStr = String(correo || '').trim();
     if (!correoStr || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoStr)) {
+      res.locals.registrarEnvio('rechazado', { motivo: 'correo_invalido' });
       return res.status(400).json({ error: 'El correo de contacto no es válido.' });
     }
 
@@ -74,6 +80,8 @@ router.post('/', async (req, res) => {
     );
 
     const row = result.rows[0];
+
+    res.locals.registrarEnvio('guardado', { folio: row.folio, id_reporte: row.id_reporte });
 
     // Notificar a todos los admins (mejor esfuerzo)
     try {
@@ -106,6 +114,7 @@ router.post('/', async (req, res) => {
       creado_en: row.creado_en,
     });
   } catch (err) {
+    res.locals.registrarEnvio('fallido', err.code ? { codigo_sql: err.code } : {});
     console.error('Error al crear reporte:', err);
     return res.status(500).json({ error: 'No se pudo enviar el reporte. Intenta de nuevo.' });
   }

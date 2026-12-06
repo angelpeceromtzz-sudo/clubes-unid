@@ -18,7 +18,7 @@ export function FormularioInscripcion({ club, onClose }) {
     id_club: club.id_club || club.id,
     nombre_completo: usuario?.nombre_completo || '',
     matricula: usuario?.institutional_id || '',
-    id_licenciatura: usuario?.id_licenciatura ? String(usuario.id_licenciatura) : '',    cuatrimestre: '',
+    id_licenciatura: usuario?.id_licenciatura ? String(usuario.id_licenciatura) : '',    cuatrimestre: usuario?.cuatrimestre ? String(usuario.cuatrimestre) : '',
 
     telefono_contacto: '',
     motivo_ingreso: '',
@@ -223,14 +223,14 @@ export function FormularioInscripcion({ club, onClose }) {
                     value={respuestasExtra[p.id_pregunta] ?? ''}
                     onChange={(e) => setRespuestasExtra((prev) => ({ ...prev, [p.id_pregunta]: e.target.value }))}
                     required={p.obligatorio}
-                    className={`w-full border rounded-lg px-3 py-2 text-sm ${tema.isDark ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'}`}
+                    className={`box-border min-w-0 max-w-full w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 ${tema.isDark ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'}`}
                   />
                 ) : p.tipo === 'seleccion' ? (
                   <select
                     value={respuestasExtra[p.id_pregunta] ?? ''}
                     onChange={(e) => setRespuestasExtra((prev) => ({ ...prev, [p.id_pregunta]: e.target.value }))}
                     required={p.obligatorio}
-                    className={`w-full border rounded-lg px-3 py-2 text-sm ${tema.isDark ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'}`}
+                    className={`box-border min-w-0 max-w-full w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 ${tema.isDark ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'}`}
                   >
                     <option value="">Selecciona una opción</option>
                     {(p.configuracion?.opciones || []).map((op, i) => (
@@ -245,7 +245,7 @@ export function FormularioInscripcion({ club, onClose }) {
                     required={p.obligatorio}
                     min={p.configuracion?.min}
                     max={p.configuracion?.max}
-                    className={`w-full border rounded-lg px-3 py-2 text-sm ${tema.isDark ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'}`}
+                    className={`box-border min-w-0 max-w-full w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 ${tema.isDark ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'}`}
                   />
                 ) : p.tipo === 'fecha' ? (
                   <input
@@ -253,7 +253,7 @@ export function FormularioInscripcion({ club, onClose }) {
                     value={respuestasExtra[p.id_pregunta] ?? ''}
                     onChange={(e) => setRespuestasExtra((prev) => ({ ...prev, [p.id_pregunta]: e.target.value }))}
                     required={p.obligatorio}
-                    className={`w-full border rounded-lg px-3 py-2 text-sm ${tema.isDark ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'}`}
+                    className={`box-border min-w-0 max-w-full w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 ${tema.isDark ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'}`}
                   />
                 ) : (
                   <input
@@ -261,7 +261,7 @@ export function FormularioInscripcion({ club, onClose }) {
                     value={respuestasExtra[p.id_pregunta] ?? ''}
                     onChange={(e) => setRespuestasExtra((prev) => ({ ...prev, [p.id_pregunta]: e.target.value }))}
                     required={p.obligatorio}
-                    className={`w-full border rounded-lg px-3 py-2 text-sm ${tema.isDark ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'}`}
+                    className={`box-border min-w-0 max-w-full w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 ${tema.isDark ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'}`}
                   />
                 )}
               </div>

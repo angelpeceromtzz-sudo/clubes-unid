@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { api } from '../services/api';
 import { useConfirmacionPendiente } from './useConfirmacionPendiente';
 import { filtrarPorTexto } from '../utils/filtros';
+import { reordenarActivos } from '../utils/ordenDiapositivas';
 import { MAX_BANNERS } from '../constants/limites';
 
 export function useAdminHeroDiapositivas(setFeedback, setErrorFeedback) {
@@ -13,6 +14,12 @@ export function useAdminHeroDiapositivas(setFeedback, setErrorFeedback) {
   const [enviando, setEnviando] = useState(false);
   const [errorModal, setErrorModal] = useState('');
   const [cargando, setCargando] = useState(true);
+  const diapositivasRef = useRef(diapositivas);
+  const ordenInicialRef = useRef(null);
+
+  useEffect(() => {
+    diapositivasRef.current = diapositivas;
+  }, [diapositivas]);
 
   const { pendiente: pendienteConfirmacion, solicitar: solicitarConfirmacion, confirmar: confirmarPendienteBase, cancelar: cancelarPendiente } = useConfirmacionPendiente();
 
@@ -28,7 +35,7 @@ export function useAdminHeroDiapositivas(setFeedback, setErrorFeedback) {
   const posicionesDisponibles = useMemo(() => {
     const ocupadas = new Set(
       diapositivas
-        .filter((d) => !editando || d.id_diapositiva !== editando.id_diapositiva)
+        .filter((d) => d.activa && (!editando || d.id_diapositiva !== editando.id_diapositiva))
         .map((d) => d.orden)
     );
     const disponibles = [];
@@ -47,8 +54,44 @@ export function useAdminHeroDiapositivas(setFeedback, setErrorFeedback) {
     }
   }, []);
 
+  // Mientras se arrastra sólo cambia la vista; la BD se escribe al soltar.
+  const previsualizarOrden = useCallback((activosEnOrden) => {
+    if (!ordenInicialRef.current) {
+      ordenInicialRef.current = new Map(
+        diapositivasRef.current.filter((d) => d.activa).map((d) => [d.id_diapositiva, d.orden]),
+      );
+    }
+    const nuevo = reordenarActivos(diapositivasRef.current, activosEnOrden);
+    diapositivasRef.current = nuevo;
+    setDiapositivas(nuevo);
+  }, []);
+
+  const guardarOrden = useCallback(async () => {
+    const inicial = ordenInicialRef.current;
+    ordenInicialRef.current = null;
+    if (!inicial) return;
+
+    const anterior = diapositivasRef.current;
+    const cambiados = anterior
+      .filter((d) => d.activa && inicial.get(d.id_diapositiva) !== d.orden)
+      .sort((a, b) => a.orden - b.orden);
+    if (cambiados.length === 0) return;
+
+    try {
+      // Secuencial: evita dejar posiciones duplicadas a medias.
+      for (const diapositiva of cambiados) {
+        await api.updateDiapositivaHero(diapositiva.id_diapositiva, { orden: diapositiva.orden });
+      }
+      await refetch();
+    } catch (err) {
+      diapositivasRef.current = anterior;
+      setDiapositivas(anterior);
+      setErrorFeedback(err?.message || 'No se pudo guardar el orden');
+    }
+  }, [refetch, setErrorFeedback]);
+
   const abrirModalCrear = useCallback(() => {
-    const ocupadas = new Set(diapositivas.map((d) => d.orden));
+    const ocupadas = new Set(diapositivas.filter((d) => d.activa).map((d) => d.orden));
     let siguienteOrden = 1;
     for (let i = 1; i <= MAX_BANNERS; i++) {
       if (!ocupadas.has(i)) { siguienteOrden = i; break; }
@@ -78,13 +121,33 @@ export function useAdminHeroDiapositivas(setFeedback, setErrorFeedback) {
   }, []);
 
   const toggleActiva = useCallback(async (diapositiva) => {
-    try {
-      await api.updateDiapositivaHero(diapositiva.id_diapositiva, { activa: !diapositiva.activa });
-      await refetch();
-    } catch (err) {
-      setErrorFeedback(err.message);
+    const nuevaActiva = !diapositiva.activa;
+    if (nuevaActiva) {
+      const activas = diapositivas.filter((d) => d.activa && d.id_diapositiva !== diapositiva.id_diapositiva);
+      if (activas.length >= MAX_BANNERS) {
+        setErrorFeedback(`Límite de ${MAX_BANNERS} banners activos alcanzado. Desactiva uno para activar otro.`);
+        return;
+      }
+      const ocupadas = new Set(activas.map((d) => d.orden));
+      let siguienteOrden = 1;
+      for (let i = 1; i <= MAX_BANNERS; i++) {
+        if (!ocupadas.has(i)) { siguienteOrden = i; break; }
+      }
+      try {
+        await api.updateDiapositivaHero(diapositiva.id_diapositiva, { activa: true, orden: siguienteOrden });
+        await refetch();
+      } catch (err) {
+        setErrorFeedback(err.message);
+      }
+    } else {
+      try {
+        await api.updateDiapositivaHero(diapositiva.id_diapositiva, { activa: false, orden: 0 });
+        await refetch();
+      } catch (err) {
+        setErrorFeedback(err.message);
+      }
     }
-  }, [refetch, setErrorFeedback]);
+  }, [diapositivas, refetch, setErrorFeedback]);
 
   const eliminar = useCallback((diapositiva) => {
     solicitarConfirmacion(diapositiva);
@@ -138,9 +201,11 @@ export function useAdminHeroDiapositivas(setFeedback, setErrorFeedback) {
         url_imagen: form.url_imagen || null,
         // '' limpia la imagen móvil en el backend; string la establece.
         url_imagen_movil: form.url_imagen_movil || '',
-        orden: parseInt(form.orden, 10) || 0,
         activa: form.activa,
       };
+      // Al crear se asigna el primer puesto libre; al editar NO se envía
+      // `orden`: el arrastre es la fuente de verdad y el backend lo conserva.
+      if (!editando) payload.orden = parseInt(form.orden, 10) || 1;
       if (editando) {
         await api.updateDiapositivaHero(editando.id_diapositiva, payload);
         setFeedback('Banner actualizado correctamente');
@@ -207,5 +272,7 @@ export function useAdminHeroDiapositivas(setFeedback, setErrorFeedback) {
     cancelarPendiente,
     posicionesDisponibles,
     maxBanners: MAX_BANNERS,
+    previsualizarOrden,
+    guardarOrden,
   };
 }

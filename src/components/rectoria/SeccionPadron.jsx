@@ -32,7 +32,7 @@ export function SeccionPadron({ padron, filtrosPadron, aplicarFiltrosPadron, clu
         <div>
           <label className={`block text-xs font-bold uppercase tracking-wider ${modoOscuro ? 'text-slate-400' : 'text-slate-600'} mb-1`}>Club</label>
           <select value={filtrosPadron.id_club} onChange={e => aplicarFiltrosPadron({ id_club: e.target.value })}
-            className={`${modoOscuro ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'} border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50`}>
+            className={`box-border min-w-0 max-w-full ${modoOscuro ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'} border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50`}>
             <option value="">Todos</option>
             {clubesDetalle.map(c => <option key={c.id_club} value={c.id_club}>{c.nombre_club}</option>)}
           </select>
@@ -41,13 +41,13 @@ export function SeccionPadron({ padron, filtrosPadron, aplicarFiltrosPadron, clu
           <label className={`block text-xs font-bold uppercase tracking-wider ${modoOscuro ? 'text-slate-400' : 'text-slate-600'} mb-1`}>Buscar</label>
           <input type="text" value={filtrosPadron.busqueda} onChange={e => aplicarFiltrosPadron({ busqueda: e.target.value })}
             placeholder="Nombre o matrícula"
-            className={`${modoOscuro ? 'bg-[#18223f] border-slate-700 text-white placeholder-slate-500' : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400'} border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 w-48`} />
+            className={`box-border min-w-0 max-w-full ${modoOscuro ? 'bg-[#18223f] border-slate-700 text-white placeholder-slate-500' : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400'} border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 w-48`} />
         </div>
         <div>
           <label className={`block text-xs font-bold uppercase tracking-wider ${modoOscuro ? 'text-slate-400' : 'text-slate-600'} mb-1`}>Carrera</label>
           <input type="text" value={filtrosPadron.carrera} onChange={e => aplicarFiltrosPadron({ carrera: e.target.value })}
             placeholder="Filtrar por carrera"
-            className={`${modoOscuro ? 'bg-[#18223f] border-slate-700 text-white placeholder-slate-500' : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400'} border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 w-40`} />
+            className={`box-border min-w-0 max-w-full ${modoOscuro ? 'bg-[#18223f] border-slate-700 text-white placeholder-slate-500' : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400'} border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 w-40`} />
         </div>
         <button onClick={exportarCSV} disabled={padron.length === 0}
           className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-lg transition-all cursor-pointer">

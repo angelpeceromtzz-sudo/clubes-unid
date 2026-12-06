@@ -49,9 +49,16 @@ export function SeccionUsuarios({ d }) {
         onRemoveFromClub={d.handleRemoveFromClub}
         onAsignarClub={d.handleAsignarClub}
         onAsignarAlumnoClub={d.handleAsignarAlumnoClub}
-        onEliminarUsuario={d.handleEliminarUsuario}
+        onDesactivarUsuario={d.handleDesactivarUsuario}
         onAdminAction={d.abrirModalAdmin}
       />
+      {d.hasMore && (
+        <div className="flex justify-center mt-4">
+          <button type="button" onClick={d.cargarMas} disabled={d.cargandoMas} className="cursor-pointer rounded-xl border px-5 py-2.5 text-sm font-bold transition hover:bg-amber-400/10 disabled:opacity-60">
+            {d.cargandoMas ? 'Cargando…' : 'Cargar más usuarios'}
+          </button>
+        </div>
+      )}
       <SeccionUsuariosDesactivados d={d} />
     </div>
   );

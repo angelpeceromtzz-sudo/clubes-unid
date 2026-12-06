@@ -7,12 +7,12 @@ import { formatearEdadCarta } from '../../utils/edadCarta';
 
 const normalizar = (valor) => String(valor).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
-export function ResumenCartaTrineo({ carta, onRecibir }) {
+export function ResumenCartaTrineo({ carta, onRecibir, enLista = false }) {
   const { tema } = useTheme();
   if (!carta) return null;
-  return <section aria-label="Carta del Trineo" className="space-y-2 rounded-xl border border-amber-400/40 bg-amber-400/5 p-4">
+  return <section aria-label="Carta del Trineo" className={enLista ? 'min-w-0 space-y-2' : 'space-y-2 rounded-xl border border-amber-400/40 bg-amber-400/5 p-4'}>
     <p className="text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-300">Carta #{carta.id_carta}</p>
-     <h4 className={'font-bold ' + tema.title}>{carta.nombre} · {formatearEdadCarta(carta.edad ?? Math.floor(Number(carta.edad_meses || 0) / 12))}</h4>
+    <h4 className={'break-words font-bold ' + tema.title}>{carta.nombre} · {formatearEdadCarta(carta.edad ?? Math.floor(Number(carta.edad_meses || 0) / 12))}</h4>
     <p className="whitespace-pre-wrap break-words text-sm">{carta.deseo}</p>
     {carta.estado && <p className="text-sm font-semibold">{carta.estado === 'entregada' ? 'Regalo recibido' : carta.estado === 'cancelada' ? 'Reserva liberada' : 'Carta reservada'}</p>}
     {carta.cancelada_en && <p className={'text-xs ' + tema.subtitle}>Liberada el {new Date(carta.cancelada_en).toLocaleString('es-MX', { timeZone: 'America/Merida' })}.</p>}

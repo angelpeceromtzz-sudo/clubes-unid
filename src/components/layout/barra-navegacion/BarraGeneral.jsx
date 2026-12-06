@@ -2,13 +2,18 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { useScrollHeader } from '../../../hooks/useScrollHeader';
+import { useActividadRecurso } from '../../../hooks/useActividadRecurso';
 import { Icono } from '../../ui/Icono';
 
 export function BarraGeneral({ onLoginClick, ctaPortal = null, ocultarMenuMovil = false, splashActivo = false, flotante = false, mostrarSelectorTema = true, logoTo = '/' }) {
   const { tema, modoOscuro, setModoOscuro } = useTheme();
   const oscuro = modoOscuro;
   const { scrolled } = useScrollHeader();
+  const { datos: datosActividades } = useActividadRecurso('/', 'publico', true);
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const hayInscripcionesAbiertas = (datosActividades?.actividades || []).some((actividad) =>
+    (actividad.ediciones || []).some((edicion) => edicion.estado_registro === 'abierta')
+  );
 
   function cerrarMenu() {
     setMenuAbierto(false);
@@ -26,15 +31,29 @@ export function BarraGeneral({ onLoginClick, ctaPortal = null, ocultarMenuMovil 
           : (oscuro ? 'backdrop-blur-md border-b bg-[#0b111e]/85 border-slate-800' : 'backdrop-blur-md border-b bg-white/85 border-slate-200')
       }`}>
       <div className="max-w-6xl mx-auto px-6 sm:px-8 lg:max-w-none lg:mx-0 lg:px-12 xl:px-16 h-16 flex items-center justify-between gap-4">
-        <Link to={logoTo} className="flex items-center shrink-0" aria-label="Clubs UNID">
+        <Link
+          to={logoTo}
+          onClick={() => {
+            if (window.location.pathname === '/' && logoTo === '/') {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          }}
+          className="flex items-center shrink-0"
+          aria-label="Clubs UNID"
+        >
           <img draggable={false} src="/branding/lobounid.png" alt="Lobo UNID" id="navbar-logo" className={`h-8 sm:h-10 w-auto object-contain self-center transition-opacity duration-200 ${splashActivo ? 'opacity-0' : 'opacity-100'}`} />
           <img draggable={false} src={oscuro ? '/branding/clubs-unid.png' : '/branding/clubs-unid-modoclaro.png'} alt="Clubs UNID" className="h-9 sm:h-12 w-auto object-contain self-center -ml-1 sm:ml-0" />
         </Link>
 
         <div className="ml-auto flex items-center gap-5">
         <nav className={`hidden md:flex items-center gap-5 text-sm font-bold ${flotante && modoOscuro && !scrolled ? 'text-white' : ''}`}>
-          <Link to="/oferta" className="hover:text-amber-400 transition">Oferta</Link>
-          <Link to="/actividades" className="hover:text-amber-400 transition">Actividades</Link>
+          <Link to="/oferta" className={`inline-flex items-center gap-1.5 transition ${hayInscripcionesAbiertas ? 'text-amber-400 hover:text-amber-300' : 'hover:text-amber-400'}`} aria-label={`Oferta${hayInscripcionesAbiertas ? ', hay actividades con inscripción abierta' : ''}`}>
+            Oferta
+            {hayInscripcionesAbiertas && <span className="relative flex items-center justify-center h-2 w-2 shrink-0" aria-hidden="true">
+              <span className="absolute inset-0 rounded-full bg-amber-500/40 animate-ping" />
+              <span className="relative h-2 w-2 rounded-full bg-amber-500" />
+            </span>}
+          </Link>
           <Link to="/experiencia-estudiantil" className="hover:text-amber-400 transition">Experiencia Estudiantil</Link>
           <Link to="/campus" className="hover:text-amber-400 transition">Campus</Link>
           <Link to="/conocenos" className="hover:text-amber-400 transition">Conócenos</Link>
@@ -98,7 +117,13 @@ export function BarraGeneral({ onLoginClick, ctaPortal = null, ocultarMenuMovil 
       {menuAbierto && (
         <div className={`md:hidden border-t backdrop-blur-md ${modoOscuro ? 'border-slate-800 bg-[#0b111e]/95' : 'border-slate-200 bg-white/95'}`}>
           <nav className={`px-6 py-4 flex flex-col gap-3 text-sm font-bold ${modoOscuro ? 'text-white' : 'text-slate-800'}`}>
-            <Link to="/oferta" onClick={cerrarMenu} className="hover:text-amber-400 transition">Oferta</Link>
+            <Link to="/oferta" onClick={cerrarMenu} className={`inline-flex items-center gap-1.5 transition ${hayInscripcionesAbiertas ? 'text-amber-400 hover:text-amber-300' : 'hover:text-amber-400'}`} aria-label={`Oferta${hayInscripcionesAbiertas ? ', hay actividades con inscripción abierta' : ''}`}>
+              Oferta
+              {hayInscripcionesAbiertas && <span className="relative flex items-center justify-center h-2 w-2 shrink-0" aria-hidden="true">
+                <span className="absolute inset-0 rounded-full bg-amber-500/40 animate-ping" />
+                <span className="relative h-2 w-2 rounded-full bg-amber-500" />
+              </span>}
+            </Link>
             <Link to="/experiencia-estudiantil" onClick={cerrarMenu} className="hover:text-amber-400 transition">Experiencia Estudiantil</Link>
             <Link to="/campus" onClick={cerrarMenu} className="hover:text-amber-400 transition">Campus</Link>
             <Link to="/conocenos" onClick={cerrarMenu} className="hover:text-amber-400 transition">Conócenos</Link>

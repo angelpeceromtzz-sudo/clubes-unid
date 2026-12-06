@@ -8,8 +8,8 @@ function Barra({ etiqueta, valor, maximo, color }) {
   const pct = maximo > 0 ? Math.round((valor / maximo) * 100) : 0;
   return (
     <div className="flex items-center gap-3">
-      <span className={`text-xs font-bold w-40 truncate ${modoOscuro ? 'text-slate-300' : 'text-slate-700'}`}>{etiqueta}</span>
-      <div className={`flex-1 h-3 rounded-full overflow-hidden ${modoOscuro ? 'bg-slate-700' : 'bg-slate-200'}`}>
+      <span className={`w-24 min-w-0 shrink-0 truncate text-xs font-bold sm:w-40 ${modoOscuro ? 'text-slate-300' : 'text-slate-700'}`}>{etiqueta}</span>
+      <div className={`h-3 min-w-0 flex-1 rounded-full overflow-hidden ${modoOscuro ? 'bg-slate-700' : 'bg-slate-200'}`}>
         <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
       </div>
       <span className={`text-xs font-bold w-10 text-right ${modoOscuro ? 'text-slate-400' : 'text-slate-600'}`}>{valor}</span>
@@ -93,8 +93,8 @@ export function SeccionPreferencias({ d }) {
         ) : responsables.length === 0 ? (
           <p className={`text-sm ${modoOscuro ? 'text-slate-400' : 'text-slate-500'}`}>Ningún alumno marcó interés en ser responsable.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="max-w-full overflow-x-auto overscroll-x-contain">
+            <table className="w-full min-w-[720px] text-sm">
               <thead>
                 <tr className={`border-b ${modoOscuro ? 'border-slate-700/50' : 'border-slate-200'}`}>
                   <th className={`px-3 py-2 text-left text-[10px] uppercase tracking-wider font-bold ${modoOscuro ? 'text-slate-400' : 'text-slate-600'}`}>Nombre</th>

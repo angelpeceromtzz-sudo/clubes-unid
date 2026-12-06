@@ -1,3 +1,4 @@
+import { AsistenteFlotante } from '../components/AsistenteFlotante';
 /* Panel de administración: gestiona usuarios, clubes, anuncios e historial mediante NavegacionPanel. */
 import { useEffect } from 'react';
 import { useAutenticacion } from '../contexts/AuthContext';
@@ -21,16 +22,18 @@ import { ModalFormularioUsuario } from '../components/admin/modales/ModalFormula
 import { TablaHistorial } from '../components/admin/tablas/TablaHistorial';
 import { SeccionExpediente } from '../components/expediente/SeccionExpediente';
 import { TablaActividad } from '../components/admin/tabla-actividad/TablaActividad';
-import { ModalPasswordAdmin } from '../components/admin/modales/ModalPasswordAdmin';
+import { ModalContrasenaAdmin } from '../components/admin/modales/ModalContrasenaAdmin';
 import { SeccionDiapositivas } from '../components/admin/seccion-diapositivas/SeccionDiapositivas';
 import { SeccionEncuestas } from '../components/admin/seccion-encuestas/SeccionEncuestas';
 import { SeccionNoticias } from '../components/admin/seccion-noticias/SeccionNoticias';
 import { SeccionReportesAdmin } from '../components/admin/secciones/SeccionReportesAdmin';
+import { SeccionInsignias } from '../components/admin/secciones/SeccionInsignias';
 import { Spinner } from '../components/ui/Spinner';
 import { ModalConfirmacion } from '../components/ui/ModalConfirmacion';
 import { EncabezadoPagina } from '../components/ui/EncabezadoPagina';
 import { formatearNombre } from '../utils/formato';
 import { SeccionGestionClubs } from '../components/actividades/SeccionGestionClubs';
+import { GestionActividades } from './GestionActividades';
 import { useActividadesAsignadas } from '../hooks/useActividadesAsignadas';
 import { TarjetasMiActividad } from '../components/actividades/TarjetasMiActividad';
 
@@ -56,6 +59,7 @@ export function PanelAdmin() {
 
   return (
     <RutaProtegida requiereAdmin>
+      <AsistenteFlotante />
       <NavegacionPanel
         elementosNav={ELEMENTOS_NAV_ADMIN}
         vistaActiva={d.vistaActiva}
@@ -70,8 +74,9 @@ export function PanelAdmin() {
 
           <AlertaRetroalimentacion feedback={d.feedback} errorFeedback={d.errorFeedback} />
           {d.vistaActiva === 'clubes' && <SeccionGestionClubs onVolver={d.refetchClubes}>
-            {(props) => <SeccionClubesAdmin d={d} onPublicacion={props.onPublicacion} tipo={props.tipo} onCambiarTipo={props.onCambiarTipo} />}
+            {(props) => <SeccionClubesAdmin d={d} onPublicacion={props.onPublicacion} />}
           </SeccionGestionClubs>}
+          {d.vistaActiva === 'gestion-actividades' && <GestionActividades integrada tipoFijo="actividad" />}
 
 
 
@@ -100,6 +105,7 @@ export function PanelAdmin() {
           )}
 
           {d.vistaActiva === 'reportes' && <SeccionReportesAdmin />}
+          {d.vistaActiva === 'insignias' && <SeccionInsignias />}
 
           {d.vistaActiva === 'expediente' && <SeccionExpediente />}
           {d.vistaActiva === 'historial' && (
@@ -139,6 +145,8 @@ export function PanelAdmin() {
               quitarImagenMovil={d.hero.quitarImagenMovil}
               posicionesDisponibles={d.hero.posicionesDisponibles}
               maxBanners={d.hero.maxBanners}
+              onReordenar={d.hero.previsualizarOrden}
+              onGuardarOrden={d.hero.guardarOrden}
             />
           )}
 
@@ -165,13 +173,19 @@ export function PanelAdmin() {
             onFormChange={d.handleUsuarioFormChange}
           />
 
-          <ModalPasswordAdmin
+          <ModalContrasenaAdmin
             show={d.modalAdmin.show}
-            targetUser={d.modalAdmin.targetUser}
-            accion={d.modalAdmin.accion}
+            titulo={d.modalAdmin.accion === 'promote' ? 'Promover a Admin' : 'Degradar Admin'}
+            descripcion={
+              d.modalAdmin.accion === 'promote'
+                ? `¿Promover a "${d.modalAdmin.targetUser?.nombre_completo || ''}" como administrador? Ingresa la contraseña para confirmar.`
+                : `¿Degradar a "${d.modalAdmin.targetUser?.nombre_completo || ''}" a alumno? Ingresa la contraseña para confirmar.`
+            }
+            textoConfirmar={d.modalAdmin.accion === 'promote' ? 'Promover' : 'Degradar'}
+            variante={d.modalAdmin.accion === 'promote' ? 'primary' : 'danger'}
             enviando={d.enviandoAdmin}
             error={d.errorAdmin}
-            onConfirm={d.manejarAdminAction}
+            onConfirm={(password) => d.manejarAdminAction(password)}
             onClose={d.cerrarModalAdmin}
           />
 
@@ -204,14 +218,17 @@ export function PanelAdmin() {
             onCancelar={d.cancelarPendienteUsuario}
           />
 
-          <ModalConfirmacion
-            show={!!d.pendienteConfirmacionUsuario && d.pendienteConfirmacionUsuario?.tipo === 'eliminar'}
-            titulo="Eliminar usuario"
-            mensaje={`¿Estás seguro de eliminar permanentemente al usuario "${d.pendienteConfirmacionUsuario?.nombre || ''}"? Esta acción no se puede deshacer.`}
-            textoConfirmar="Eliminar"
-            varianteDanger
-            onConfirmar={d.confirmarPendienteUsuario}
-            onCancelar={d.cancelarPendienteUsuario}
+          <ModalContrasenaAdmin
+            key={`desactivar-${d.pendienteConfirmacionUsuario?.userId || ''}`}
+            show={!!d.pendienteConfirmacionUsuario && d.pendienteConfirmacionUsuario?.tipo === 'desactivar'}
+            titulo="Desactivar usuario"
+            descripcion={`Se desactivará la cuenta de "${d.pendienteConfirmacionUsuario?.nombre || ''}". Sus datos e historial se conservarán y podrás reactivarla después. Ingresa la contraseña para confirmar.`}
+            textoConfirmar="Desactivar usuario"
+            variante="danger"
+            enviando={d.desactivandoUsuario}
+            error={d.errorDesactivacionUsuario}
+            onConfirm={(password) => d.confirmarPendienteUsuario(password)}
+            onClose={d.cancelarPendienteUsuario}
           />
 
           <ModalConfirmacion

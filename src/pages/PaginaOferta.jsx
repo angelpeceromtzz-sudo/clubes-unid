@@ -16,8 +16,8 @@ export default function PaginaOferta() {
           style={{ backgroundImage: "url('/actividades/interunid.jpeg')" }}
           aria-hidden="true"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0b111e] via-[#0b111e]/88 to-[#0b111e]/45" aria-hidden="true" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0b111e] via-transparent to-transparent" aria-hidden="true" />
+<div className={`absolute inset-0 bg-gradient-to-r ${oscuro ? 'from-[#0b111e] via-[#0b111e]/88 to-[#0b111e]/45' : 'from-white/60 via-white/20 to-transparent'}`} aria-hidden="true" />
+        <div className={`absolute inset-0 bg-gradient-to-t ${oscuro ? 'from-[#0b111e] via-transparent to-transparent' : 'from-slate-50 via-transparent to-transparent'}`} aria-hidden="true" />
 
         <div className="relative w-full px-6 sm:px-8 lg:px-12 xl:px-16 py-20">
           <div className="max-w-3xl space-y-6">
@@ -30,10 +30,10 @@ export default function PaginaOferta() {
             <p className="text-sm uppercase tracking-[0.25em] font-bold text-amber-300">
               Deporte · Arte · Convivencia entre campus
             </p>
-            <p className={`text-base sm:text-lg leading-relaxed max-w-2xl ${oscuro ? 'text-slate-300' : 'text-slate-600'}`}>
+            <p className={`text-base sm:text-lg leading-relaxed max-w-2xl ${oscuro ? 'text-slate-300' : 'text-black'}`}>
               InterUNID reúne a la comunidad UNID en competencias deportivas y actividades artísticas que fomentan convivencia, disciplina, creatividad y trabajo en equipo.
             </p>
-            <p className={`text-sm sm:text-base leading-relaxed max-w-2xl ${oscuro ? 'text-slate-400' : 'text-slate-600'}`}>
+            <p className={`text-sm sm:text-base leading-relaxed max-w-2xl ${oscuro ? 'text-slate-400' : 'text-black'}`}>
               Incluye fútbol, voleibol, básquetbol, atletismo, tochito bandera, fotografía, dibujo y canto. Los torneos se desarrollan en distintas regiones y campus.
             </p>
           </div>
@@ -43,8 +43,8 @@ export default function PaginaOferta() {
       <section className="px-6 sm:px-8 lg:px-12 xl:px-16 pb-16 sm:pb-24">
         <div className="max-w-6xl mx-auto">
           <div className="space-y-10">
-            <CatalogoActividades soloDestacadas />
-            <section className="space-y-6"><h2 className="text-2xl font-black">Clubes y actividades</h2><p className={oscuro ? 'text-slate-400' : 'text-slate-600'}>Conoce nuestra oferta y consulta las opciones para participar.</p><CatalogoActividades enOferta /></section>
+            <CatalogoActividades enOferta soloInscripcionesAbiertas invitarParticipar />
+            <section className="space-y-6"><h2 className="text-2xl font-black">Clubes y actividades</h2><p className={oscuro ? 'text-slate-400' : 'text-slate-600'}>Conoce nuestra oferta y consulta las opciones para participar.</p><CatalogoActividades enOferta excluirConInscripcionAbierta /></section>
           </div>
         </div>
       </section>

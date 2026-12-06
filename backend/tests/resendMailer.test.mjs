@@ -7,7 +7,7 @@ const API_KEY = 're_clave_ficticia_solo_para_pruebas';
 const FROM = 'Clubs UNID <no-reply@unid.mx>';
 const CORREO = 'alumno@red.unid.mx';
 const CODIGO = '654321';
-const ASUNTO = 'Tu código de acceso a Clubs UNID';
+const ASUNTO = 'Código de acceso Clubs UNID';
 
 const ENV_RESEND = Object.freeze({
   RESEND_API_KEY: API_KEY,

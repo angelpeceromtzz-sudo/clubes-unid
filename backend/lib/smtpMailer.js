@@ -183,6 +183,32 @@ export function crearMailerSmtp({
       }
     },
 
+    async enviarCorreo({ correo, asunto, textoPlano, html }) {
+      if (errores.length > 0) {
+        const err = new Error(`Configuración SMTP incompleta: ${errores.join('; ')}`);
+        err.code = 'CORREO_SMTP_CONFIG';
+        throw err;
+      }
+      try {
+        if (!transporte) {
+          transporte = await crearTransporte(config);
+        }
+        await transporte.sendMail({
+          from: config.from,
+          to: correo,
+          subject: asunto,
+          text: textoPlano || '',
+          html: html || undefined,
+          disableFileAccess: true,
+          disableUrlAccess: true,
+        });
+      } catch (err) {
+        const error = new Error('No se pudo enviar el correo');
+        error.code = err?.code || 'CORREO_SMTP_SEND';
+        throw error;
+      }
+    },
+
     async cerrar() {
       if (transporte && typeof transporte.close === 'function') {
         transporte.close();

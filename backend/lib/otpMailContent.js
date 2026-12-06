@@ -1,4 +1,4 @@
-const ASUNTO_OTP = 'Tu código de acceso a Clubs UNID';
+const ASUNTO_OTP = 'Código de acceso Clubs UNID';
 const COLOR_AZUL = '#0e162c';
 const COLOR_AZUL_CLARO = '#121c33';
 const COLOR_AMBAR = '#fbbf24';
@@ -115,7 +115,7 @@ export function crearContenidoOtp({ codigo, expiracion, minutos, logoUrl, env = 
 </head>
 <body style="margin:0;padding:0;background:${COLOR_FONDO};">
   <div style="display:none;font-size:1px;color:${COLOR_FONDO};line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">
-    Tu código de acceso a Clubs UNID vence en ${vigencia} minutos.
+    Inicia sesión en Clubs UNID con el código de 6 dígitos incluido en este correo.
   </div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${COLOR_FONDO};">
     <tr>

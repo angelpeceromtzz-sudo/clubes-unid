@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNotificaciones } from '../../contexts/NotificationContext';
+import { useAdminSecret } from '../../contexts/AdminSecretContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { CampoTexto } from '../ui/CampoTexto';
 import { Alerta } from '../ui/Alerta';
@@ -15,6 +16,7 @@ const AUDIENCIAS = [
 export function FormularioNotificacion({ audienciaFija, clubId, clubNombre, clubes, onSuccess, requiereSecret = false }) {
   const { modoOscuro } = useTheme();
   const { crearNotificacion } = useNotificaciones();
+  const { solicitarAdminSecret } = useAdminSecret();
   const [titulo, setTitulo] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [audiencia, setAudiencia] = useState(audienciaFija || 'global');
@@ -39,7 +41,11 @@ export function FormularioNotificacion({ audienciaFija, clubId, clubNombre, club
 
       let password;
       if (requiereSecret) {
-        password = window.prompt('Ingresa la contraseña de administrador para publicar el anuncio:');
+        password = await solicitarAdminSecret({
+          titulo: 'Publicar anuncio',
+          descripcion: 'Ingresa la contraseña de administrador para confirmar la publicación del anuncio.',
+          textoConfirmar: 'Publicar anuncio',
+        });
         if (!password) {
           setEnviando(false);
           return;

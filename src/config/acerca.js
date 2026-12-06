@@ -163,11 +163,11 @@ export const ACERCA = {
     // final, el acompañamiento de mercadotecnia.
   acompanamiento: [],
   // Colaboración: aportes puntuales de la comunidad universitaria. Orden:
-    // primero el beneficiario académico (rector), luego las comunicaciones.
+    // primero el colaborador rector institucional, luego las comunicaciones.
     colaboracion: [
       {
         nombre: 'David Antonio Chacón González',
-        rol: 'Rector de la universidad',
+        rol: 'Colaborador Rector Institucional',
         aportacion: 'Beneficiario del proyecto: aporta necesidades que orientan su desarrollo.',
         frase: null,
         foto: '/personas/rector-campeche.png',

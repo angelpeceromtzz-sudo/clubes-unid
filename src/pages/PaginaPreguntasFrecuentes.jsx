@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useTheme } from '../contexts/ThemeContext';
 import { BarraGeneral } from '../components/layout/barra-navegacion/BarraGeneral';
 import { PiePagina } from '../components/layout/PiePagina';
@@ -18,6 +19,11 @@ const SECCIONES = [
       {
         p: '¿Cuántos clubes puedo solicitar?',
         r: 'Puedes tener hasta 3 postulaciones en proceso al mismo tiempo. Si ya tienes 3, el sistema no te dejará postularte a otro hasta que recibas una respuesta.',
+      },
+      {
+        id: 'convocatorias',
+        p: '¿Cuándo se hacen las convocatorias?',
+        r: 'Normalmente al inicio de cada cuatrimestre. Cada club publica en su página de detalle la fecha en que abre su convocatoria.',
       },
       {
         p: '¿Por qué no puedo postularme a un club?',
@@ -62,6 +68,8 @@ const SECCIONES = [
 ];
 
 export default function PaginaPreguntasFrecuentes() {
+  const ubicacion = useLocation();
+  const logoTo = ubicacion.state?.rutaOrigen || '/campus/campeche/portal';
   const { modoOscuro } = useTheme();
   const oscuro = modoOscuro;
 
@@ -69,9 +77,18 @@ export default function PaginaPreguntasFrecuentes() {
   const tarjetaCls = oscuro ? 'bg-[#0e162c] border-slate-800' : 'bg-white border-slate-200';
   const filaCls = oscuro ? 'bg-slate-800/50' : 'bg-slate-50';
 
+  useEffect(() => {
+    if (!ubicacion.hash.startsWith('#faq-')) return;
+    const destino = document.getElementById(ubicacion.hash.slice(1));
+    if (!destino) return;
+    destino.open = true;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    destino.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+  }, [ubicacion.hash, ubicacion.key]);
+
   return (
     <main className={oscuro ? 'bg-[#0b111e] text-white' : 'bg-slate-50 text-slate-900'}>
-      <BarraGeneral />
+      <BarraGeneral logoTo={logoTo} />
       <section className="max-w-3xl mx-auto px-6 sm:px-8 py-12 sm:py-16 space-y-10">
         <div>
           <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Preguntas frecuentes</h1>
@@ -85,7 +102,7 @@ export default function PaginaPreguntasFrecuentes() {
             <h2 className="text-xs font-black uppercase tracking-[0.25em] text-amber-500">{seccion.titulo}</h2>
             <div className={`rounded-2xl border p-3 space-y-2 ${tarjetaCls}`}>
               {seccion.preguntas.map((faq) => (
-                <details key={faq.p} className={`group rounded-xl ${filaCls}`}>
+                <details key={faq.p} id={faq.id ? `faq-${faq.id}` : undefined} className={`group rounded-xl ${filaCls}`}>
                   <summary className="flex items-center justify-between gap-4 p-4 cursor-pointer list-none font-bold text-sm">
                     {faq.p}
                     <span aria-hidden="true" className="text-amber-500 transition-transform duration-200 group-open:rotate-45 text-lg leading-none">+</span>

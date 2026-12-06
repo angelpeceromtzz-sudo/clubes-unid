@@ -107,10 +107,21 @@ export function VistaEjecutiva({ d }) {
         </div>
       </div>
 
+      {d.avisoParcial && (
+        <div role="status" className={`flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-xs ${modoOscuro ? 'border-amber-500/25 bg-amber-500/10 text-amber-200' : 'border-amber-300 bg-amber-50 text-amber-800'}`}>
+          <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
+          <span className="min-w-0 flex-1">{d.avisoParcial}</span>
+          <button type="button" onClick={d.recargar}
+            className="cursor-pointer rounded-full border border-current px-3 py-1 font-bold hover:opacity-80">
+            Reintentar
+          </button>
+        </div>
+      )}
+
       <Tabs value={tab} onValueChange={(valor) => { setTab(valor); setAviso(null); }} className="w-full">
-        <TabsList aria-label="Secciones de estadísticas" className={`flex h-auto! w-full! justify-start! gap-1 overflow-x-auto rounded-xl! border p-1.5! ${modoOscuro ? 'bg-slate-900/60 border-slate-700/50' : 'bg-slate-100 border-slate-200'}`}>
+        <TabsList aria-label="Secciones de estadísticas" className={`min-w-0! max-w-full! flex h-auto! w-full! justify-start! gap-1 overflow-x-auto overscroll-x-contain snap-x snap-mandatory rounded-xl! border p-1.5! ${modoOscuro ? 'bg-slate-900/60 border-slate-700/50' : 'bg-slate-100 border-slate-200'}`}>
           {Object.keys(TITULOS_REPORTE).map((clave) => <TabsTrigger key={clave} value={clave} disabled={Boolean(exportando)}
-            className={`min-h-10 shrink-0 px-4! py-2! text-xs! font-semibold! transition-colors ${modoOscuro ? 'text-slate-400! hover:text-white! data-active:bg-slate-700! data-active:text-white!' : 'text-slate-600! hover:text-slate-900! data-active:bg-white! data-active:text-slate-900!'}`}>
+            className={`min-h-10 shrink-0 snap-start cursor-pointer whitespace-nowrap px-4! py-2! text-xs! font-semibold! transition-colors data-active:border! data-active:border-amber-400! ${modoOscuro ? 'text-slate-400! hover:text-white! data-active:bg-slate-700! data-active:text-white!' : 'text-slate-600! hover:text-slate-900! data-active:bg-white! data-active:text-slate-900! data-active:border-amber-500!'}`}>
             {clave === 'resumen' ? 'Resumen' : TITULOS_REPORTE[clave]}
           </TabsTrigger>)}
         </TabsList>

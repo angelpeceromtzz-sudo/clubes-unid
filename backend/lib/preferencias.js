@@ -104,6 +104,26 @@ function listaUnica(valor, nombre, maximo) {
   return valor;
 }
 
+function validarFechaNacimientoOnboarding(valor) {
+  if (typeof valor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valor) || valor.startsWith('0000-')) {
+    throw new ErrorValidacion('La fecha de nacimiento no es válida');
+  }
+  const fecha = new Date(`${valor}T00:00:00Z`);
+  if (Number.isNaN(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== valor) {
+    throw new ErrorValidacion('La fecha de nacimiento no es válida');
+  }
+  const hoyIso = new Date().toISOString().slice(0, 10);
+  if (valor > hoyIso) {
+    throw new ErrorValidacion('La fecha de nacimiento no puede ser futura');
+  }
+  const anioNacimiento = Number(valor.slice(0, 4));
+  const edadAnio = new Date().getFullYear() - anioNacimiento;
+  if (edadAnio < 11 || edadAnio > 100) {
+    throw new ErrorValidacion('La fecha de nacimiento debe corresponder a una edad entre 11 y 100 años');
+  }
+  return valor;
+}
+
 function validarCorreo(correo) {
   if (!correo || typeof correo !== 'object' || Array.isArray(correo)) {
     throw new ErrorValidacion('correo debe ser un objeto');
@@ -120,16 +140,22 @@ function validarCorreo(correo) {
   }
   const claves = Object.keys(tipos);
   const esperadas = [...TIPOS_CORREO_OPCIONAL].sort();
-  if (claves.length !== esperadas.length || claves.slice().sort().some((clave, i) => clave !== esperadas[i])) {
+  // mis_clubes dejó de ser una preferencia visible: las novedades del club
+  // llegan dentro de la plataforma. Se acepta si un cliente anterior la envía,
+  // pero no se exige para no rechazar el formulario actualizado.
+  const requeridas = esperadas.filter((tipo) => tipo !== 'mis_clubes');
+  const clavesInvalidas = claves.some((clave) => !esperadas.includes(clave));
+  const faltanRequeridas = requeridas.some((tipo) => !Object.hasOwn(tipos, tipo));
+  if (clavesInvalidas || faltanRequeridas) {
     throw new ErrorValidacion('correo.tipos debe incluir exactamente los tipos de novedades disponibles');
   }
-  if (!TIPOS_CORREO_OPCIONAL.every((tipo) => typeof tipos[tipo] === 'boolean')) {
+  if (claves.some((tipo) => typeof tipos[tipo] !== 'boolean')) {
     throw new ErrorValidacion('Cada tipo de novedades debe ser verdadero o falso');
   }
   return {
     activo: correo.activo,
     frecuencia: correo.frecuencia,
-    tipos: Object.fromEntries(TIPOS_CORREO_OPCIONAL.map((tipo) => [tipo, tipos[tipo]])),
+    tipos: Object.fromEntries(TIPOS_CORREO_OPCIONAL.map((tipo) => [tipo, tipo === 'mis_clubes' ? tipos[tipo] === true : tipos[tipo]])),
   };
 }
 
@@ -140,6 +166,7 @@ export function validarPreferencias(body, indice) {
   if (!ORIGENES.includes(body.origen)) {
     throw new ErrorValidacion('El origen de la solicitud no es válido');
   }
+  const esOnboarding = body.origen === 'onboarding';
 
   const categorias = listaUnica(body.categorias, 'categorias', MAX_CATEGORIAS);
   for (const id of categorias) {
@@ -171,9 +198,33 @@ export function validarPreferencias(body, indice) {
     throw new ErrorValidacion('La disposición no es válida');
   }
 
-  const telefono = body.telefono_contacto ?? null;
-  if (telefono !== null && telefono !== '' && !/^\d{10}$/.test(String(telefono))) {
-    throw new ErrorValidacion('El teléfono debe ser de 10 dígitos');
+  const telefonoCrudo = body.telefono_contacto ?? null;
+  const telefonoNormalizado = telefonoCrudo === null || telefonoCrudo === undefined
+    ? ''
+    : String(telefonoCrudo).replace(/\D/g, '').slice(0, 10);
+  const telefonoTieneContenido = telefonoCrudo !== null && telefonoCrudo !== undefined && String(telefonoCrudo).trim() !== '';
+  if (esOnboarding) {
+    if (!/^\d{10}$/.test(telefonoNormalizado)) {
+      throw new ErrorValidacion('El teléfono debe tener 10 dígitos');
+    }
+  } else if (telefonoTieneContenido && !/^\d{10}$/.test(telefonoNormalizado)) {
+    throw new ErrorValidacion('El teléfono debe tener 10 dígitos');
+  }
+  const telefono = telefonoNormalizado || null;
+
+  let idLicenciatura = null;
+  let fechaNacimiento = null;
+  let cuatrimestre = null;
+  if (esOnboarding) {
+    if (!esEnteroPositivo(body.id_licenciatura)) {
+      throw new ErrorValidacion('Selecciona una licenciatura válida');
+    }
+    idLicenciatura = body.id_licenciatura;
+    fechaNacimiento = validarFechaNacimientoOnboarding(body.fecha_nacimiento);
+    if (!Number.isSafeInteger(body.cuatrimestre) || body.cuatrimestre < 1 || body.cuatrimestre > 9) {
+      throw new ErrorValidacion('Selecciona un cuatrimestre entre 1 y 9');
+    }
+    cuatrimestre = body.cuatrimestre;
   }
 
   const correo = validarCorreo(body.correo);
@@ -198,6 +249,9 @@ export function validarPreferencias(body, indice) {
     genero,
     disposicion_responsable: disposicion,
     telefono_contacto: telefono || null,
+    id_licenciatura: idLicenciatura,
+    cuatrimestre,
+    fecha_nacimiento: fechaNacimiento,
     correo,
     propuestas,
   };
@@ -241,7 +295,7 @@ export const CORREO_POR_DEFECTO = Object.freeze({
   tipos: Object.freeze(Object.fromEntries(TIPOS_CORREO_OPCIONAL.map((tipo) => [tipo, false]))),
 });
 
-export function serializarPreferencias({ fila, categorias, actividades, motivaciones, propuestas }) {
+export function serializarPreferencias({ fila, categorias, actividades, motivaciones, propuestas, cuatrimestre = null }) {
   const correo = fila
     ? {
         activo: fila.correo_activo,
@@ -259,6 +313,7 @@ export function serializarPreferencias({ fila, categorias, actividades, motivaci
   return {
     estado_onboarding: fila?.estado_onboarding ?? 'pendiente',
     genero: fila?.genero ?? null,
+    cuatrimestre,
     telefono_contacto: fila?.telefono_contacto ?? null,
     disposicion_responsable: fila?.disposicion_responsable ?? null,
     categorias,

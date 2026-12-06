@@ -175,7 +175,7 @@ test('envío SMTP exitoso simulado incluye solo el contenido necesario', async (
   const mensaje = transporte.estado.mensaje;
   assert.equal(mensaje.to, CORREO);
   assert.equal(mensaje.from, ENV_SMTP.SMTP_FROM);
-  assert.equal(mensaje.subject, 'Tu código de acceso a Clubs UNID');
+  assert.equal(mensaje.subject, 'Código de acceso Clubs UNID');
   assert.match(mensaje.text, /Clubs UNID/);
   assert.match(mensaje.text, new RegExp(CODIGO));
   assert.match(mensaje.text, /10 minutos/);

@@ -6,6 +6,7 @@ import { authenticate, requireRole } from '../middleware/auth.js';
 import { ROL_ALUMNO, ROL_ADMIN, ROL_RECTORIA, ROL_COORDINACION } from '../constants/roles.js';
 import { limitadorPreferencias } from '../lib/rateLimits.js';
 import { CORREOS_NO_CONFIGURABLES, VERSION_AVISO_PUBLICADA } from '../lib/preferenciasCorreo.js';
+import { avisarConvocatoriaProgramada } from '../lib/avisosConvocatorias.js';
 import {
   ErrorValidacion,
   MAX_PROPUESTAS_PENDIENTES,
@@ -47,12 +48,18 @@ async function leerPreferencias(db, idUsuario) {
      ORDER BY creada_en DESC, id_propuesta DESC`,
     [idUsuario],
   )).rows;
-  return serializarPreferencias({ fila, categorias, actividades, motivaciones, propuestas });
+  const perfil = (await db.query('SELECT cuatrimestre FROM usuarios WHERE id_usuario = $1', [idUsuario])).rows[0] ?? null;
+  return serializarPreferencias({ fila, categorias, actividades, motivaciones, propuestas, cuatrimestre: perfil?.cuatrimestre ?? null });
 }
 
 async function respuestaPreferencias(db, idUsuario, extra = {}) {
+  const clubes = (await db.query(
+    'SELECT id_club FROM usuario_clubes_convocatorias WHERE id_usuario = $1 ORDER BY id_club',
+    [idUsuario],
+  )).rows.map((fila) => fila.id_club);
   return {
     ...(await leerPreferencias(db, idUsuario)),
+    clubes_convocatorias: clubes,
     correos_no_configurables: CORREOS_NO_CONFIGURABLES,
     ...extra,
   };
@@ -67,6 +74,22 @@ async function reemplazarSeleccion(client, idUsuario, { tabla, columna }, ids) {
   );
 }
 
+async function guardarPerfilAcademicoOnboarding(client, idUsuario, datos) {
+  if (datos.origen !== 'onboarding') return;
+  const licenciatura = await client.query(
+    'SELECT 1 FROM cat_licenciaturas WHERE id_licenciatura = $1',
+    [datos.id_licenciatura],
+  );
+  if (licenciatura.rows.length === 0) {
+    throw new ErrorValidacion('La licenciatura seleccionada no está disponible');
+  }
+  await client.query(
+    `UPDATE usuarios SET id_licenciatura = $2, cuatrimestre = $3, fecha_nacimiento = $4
+     WHERE id_usuario = $1`,
+    [idUsuario, datos.id_licenciatura, datos.cuatrimestre, datos.fecha_nacimiento],
+  );
+}
+
 async function guardarPreferencias(client, idUsuario, datos) {
   await client.query(
     'INSERT INTO preferencias_usuario (id_usuario) VALUES ($1) ON CONFLICT (id_usuario) DO NOTHING',
@@ -76,6 +99,10 @@ async function guardarPreferencias(client, idUsuario, datos) {
     'SELECT * FROM preferencias_usuario WHERE id_usuario = $1 FOR UPDATE',
     [idUsuario],
   )).rows[0];
+  // Serializa preferencias y perfil académico por usuario. Sin este lock, dos
+  // onboarding concurrentes podrían dejar datos académicos de una petición y
+  // preferencias de la otra, aunque cada transacción fuese atómica.
+  await guardarPerfilAcademicoOnboarding(client, idUsuario, datos);
   const correoAnterior = correoDesdeFila(actual);
 
   await reemplazarSeleccion(client, idUsuario, SELECCIONES[0], datos.categorias);
@@ -180,6 +207,68 @@ router.put('/preferencias', authenticate, requireRole(ROL_ALUMNO), limitadorPref
   }
 });
 
+// Avisos de apertura: la preferencia es por club y sirve tanto para la
+// campana como para el correo. No depende de correo_clubes_convocatorias.
+router.get('/preferencias/clubes-convocatorias', authenticate, requireRole(ROL_ALUMNO), async (req, res) => {
+  try {
+    const clubes = (await pool.query(
+      'SELECT id_club FROM usuario_clubes_convocatorias WHERE id_usuario = $1 ORDER BY id_club',
+      [req.user.id],
+    )).rows.map((fila) => fila.id_club);
+    res.json({ clubes });
+  } catch (err) {
+    console.error('Error al leer clubes suscritos:', { codigo: err.code, mensaje: err.message });
+    res.status(500).json({ error: 'No se pudieron cargar tus clubes suscritos' });
+  }
+});
+
+router.post('/preferencias/clubes-convocatorias/:idClub', authenticate, requireRole(ROL_ALUMNO), limitadorPreferencias, async (req, res) => {
+  const idClub = Number(req.params.idClub);
+  if (!Number.isInteger(idClub) || idClub < 1) return res.status(400).json({ error: 'Club no válido' });
+  try {
+    const club = await pool.query('SELECT 1 FROM clubes WHERE id_club = $1', [idClub]);
+    if (club.rows.length === 0) return res.status(404).json({ error: 'Club no encontrado' });
+    await pool.query(
+      `INSERT INTO usuario_clubes_convocatorias (id_usuario, id_club)
+       VALUES ($1, $2) ON CONFLICT (id_usuario, id_club) DO NOTHING`,
+      [req.user.id, idClub],
+    );
+    const ciclo = await pool.query(
+      'SELECT id_convocatoria_inscripcion_actual FROM clubes_operativos WHERE id_club = $1',
+      [idClub],
+    );
+    if (ciclo.rows[0]?.id_convocatoria_inscripcion_actual) {
+      try {
+        await avisarConvocatoriaProgramada({
+          db: pool,
+          idCiclo: ciclo.rows[0].id_convocatoria_inscripcion_actual,
+        });
+      } catch (err) {
+        console.error('No se pudo avisar la convocatoria al suscribirse:', err?.message);
+      }
+    }
+    res.json({ suscrito: true, idClub });
+  } catch (err) {
+    console.error('Error al suscribirse a un club:', { codigo: err.code, mensaje: err.message });
+    res.status(500).json({ error: 'No se pudo registrar tu suscripción' });
+  }
+});
+
+router.delete('/preferencias/clubes-convocatorias/:idClub', authenticate, requireRole(ROL_ALUMNO), limitadorPreferencias, async (req, res) => {
+  const idClub = Number(req.params.idClub);
+  if (!Number.isInteger(idClub) || idClub < 1) return res.status(400).json({ error: 'Club no válido' });
+  try {
+    await pool.query(
+      'DELETE FROM usuario_clubes_convocatorias WHERE id_usuario = $1 AND id_club = $2',
+      [req.user.id, idClub],
+    );
+    res.json({ suscrito: false, idClub });
+  } catch (err) {
+    console.error('Error al quitar la suscripción:', { codigo: err.code, mensaje: err.message });
+    res.status(500).json({ error: 'No se pudo quitar tu suscripción' });
+  }
+});
+
 // Omitir solo cambia un estado 'pendiente'. Si ya hay respuestas (completado) o
 // ya se omitió, la instrucción no altera nada.
 router.post('/preferencias/omitir', authenticate, requireRole(ROL_ALUMNO), limitadorPreferencias, async (req, res) => {
@@ -273,7 +362,7 @@ router.get('/responsables', authenticate, requireRole(ROL_ADMIN, ROL_RECTORIA), 
     const result = await pool.query(
       `SELECT u.id_usuario, u.nombre_completo, u.correo_institucional, u.id_licenciatura,
               (SELECT l.nombre FROM cat_licenciaturas l WHERE l.id_licenciatura = u.id_licenciatura) AS licenciatura,
-              f.cuatrimestre, pu.telefono_contacto,
+              u.cuatrimestre, pu.telefono_contacto,
               (SELECT string_agg(ci.nombre, ', ' ORDER BY ci.nombre)
                FROM usuario_categorias_interes uci
                JOIN cat_categorias_interes ci ON ci.id_categoria_interes = uci.id_categoria_interes
@@ -288,13 +377,6 @@ router.get('/responsables', authenticate, requireRole(ROL_ADMIN, ROL_RECTORIA), 
                WHERE um.id_usuario = u.id_usuario) AS motivaciones
        FROM preferencias_usuario pu
        JOIN usuarios u ON u.id_usuario = pu.id_usuario
-       LEFT JOIN LATERAL (
-         SELECT f.cuatrimestre
-         FROM formularios f
-         WHERE f.id_alumno = u.id_usuario
-         ORDER BY f.fecha_envio DESC
-         LIMIT 1
-       ) f ON TRUE
        WHERE pu.disposicion_responsable = 'responsable'
        ORDER BY u.nombre_completo`,
     );

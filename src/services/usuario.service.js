@@ -1,7 +1,15 @@
 import { request } from './api-core';
 
 export const usuarioService = {
-  getUsuarios: () => request('/usuarios'),
+  getUsuarios: (params = {}) => {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set('q', params.q);
+    if (params.rol) qs.set('rol', params.rol);
+    if (params.limit) qs.set('limit', params.limit);
+    if (params.offset) qs.set('offset', params.offset);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return request(`/usuarios${suffix}`);
+  },
 
   createUser: (data) =>
     request('/auth/register', {
@@ -9,8 +17,11 @@ export const usuarioService = {
       body: JSON.stringify(data),
     }),
 
-  deleteUser: (id) =>
-    request(`/usuarios/${id}`, { method: 'DELETE' }),
+  desactivarUsuario: (id, password) =>
+    request(`/usuarios/${id}/desactivar`, {
+      method: 'PATCH',
+      body: JSON.stringify({ password }),
+    }),
 
   updateUserRol: (id, id_rol, password) =>
     request(`/usuarios/${id}/rol`, {

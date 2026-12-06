@@ -7,14 +7,14 @@ import {
   Link2, LockKeyhole, LogIn, LogOut, MapPin, Maximize2, Menu, Moon, Newspaper,
   Palmtree, Pencil, Plus, QrCode, Search, Send, SquarePen, Star, Sun, Trash2,
   TriangleAlert, Trophy, UserRound, UsersRound, Video, X, Zap, Clock3,
-  Activity, Cpu, HandHeart, Heart, HeartHandshake, Loader, Mail, Palette,
-  RefreshCw, Save, ShieldCheck, Sparkles, Square, SquareCheckBig,
+  Activity, Cpu, HandHeart, Heart, HeartHandshake, Loader, Mail, Palette, Share2,
+  RefreshCw, Save, ShieldCheck, Sparkles, Square, SquareCheckBig, ThumbsUp,
 } from 'lucide-react';
 
 // Mantiene los nombres usados por la aplicación con iconos oficiales de Lucide.
 const ICONOS = {
   qr: QrCode, check: Check, close: X, 'check-circle': CircleCheck, users: UsersRound,
-  search: Search, 'arrow-left': ArrowLeft, bell: Bell, grid: LayoutGrid, sun: Sun,
+  search: Search, 'arrow-left': ArrowLeft, bell: Bell, share: Share2, grid: LayoutGrid, sun: Sun,
   moon: Moon, logout: LogOut, trash: Trash2, calendar: CalendarDays, clock: Clock3,
   home: House, clipboard: ClipboardList, duplicate: Copy, profile: UserRound,
   plus: Plus, edit: SquarePen, pencil: Pencil, lock: LockKeyhole, location: MapPin,
@@ -34,7 +34,7 @@ const ICONOS = {
   'hand-heart': HandHeart, activity: Activity, heart: Heart, mail: Mail, 'book-open': BookOpen,
   'shield-check': ShieldCheck, 'clock-3': Clock3, 'calendar-days': CalendarDays,
   'check-circle-2': CircleCheck, 'circle-check': CircleCheck, 'check-square': SquareCheckBig, square: Square,
-  loader: Loader, 'refresh-cw': RefreshCw,
+  loader: Loader, 'refresh-cw': RefreshCw, 'thumbs-up': ThumbsUp,
 };
 
 export function Icono({ nombre, className = 'h-5 w-5', strokeWidth = 1.75 }) {

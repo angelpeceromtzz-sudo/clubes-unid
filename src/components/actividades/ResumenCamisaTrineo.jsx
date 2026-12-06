@@ -13,7 +13,7 @@ export function SelectorCompraCamisa({ campo, valor, onChange }) {
       alCambiar={onChange}
       required
       opciones={[{ value: '', label: 'Selecciona una talla' }, ...(campo?.opciones || []).map((opcion) => ({ value: opcion, label: opcion }))]}
-      className="ml-auto w-full max-w-sm"
+      className="ml-auto w-full min-w-0 max-w-sm"
       botonClassName="h-11 text-base"
     />;
 }
@@ -25,10 +25,10 @@ export function ResumenCamisaTrineo({ pedido, campo, valor, onChange, mostrarIma
   const imagen = mostrarImagen ? (campo?.imagen_url || pedido?.imagen_url) : null;
   const mostrarSelector = Boolean(campo && onChange && (!valor || editarTalla));
 
-  return <section aria-label="Pedido de camisa del Trineo" className="space-y-3 rounded-xl border border-slate-400/25 p-4 shadow-[-4px_-4px_12px_rgba(0,0,0,0.08),4px_4px_12px_rgba(0,0,0,0.12)]">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-2">
-        <h4 className="font-bold">Camisa del Trineo</h4>
+  return <section aria-label="Pedido de camisa del Trineo" className={enLista ? 'min-w-0 space-y-3' : 'space-y-3 rounded-xl border border-slate-400/25 p-4 shadow-[-4px_-4px_12px_rgba(0,0,0,0.08),4px_4px_12px_rgba(0,0,0,0.12)]'}>
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <h4 className="break-words font-bold">Camisa del Trineo</h4>
         <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300">Pedido</span>
       </div>
       {mostrarSelector && <SelectorCompraCamisa campo={campo} valor={valor} onChange={(siguiente) => { setEditarTalla(false); onChange(siguiente); }} />}
@@ -36,7 +36,7 @@ export function ResumenCamisaTrineo({ pedido, campo, valor, onChange, mostrarIma
     </div>
     <hr className="border-slate-400/15" />
     {campo && onChange && !valor && <p className="text-xs">Selecciona la talla que necesitas.</p>}
-    {camisa && <><p className="text-sm">1 camisa · Talla {camisa.talla}</p><p className="text-lg font-bold" aria-live="polite">Total: {dinero(pedido.total_centavos)} MXN</p><p className="text-sm">El pago se acuerda con el encargado.</p></>}
+    {camisa && <><p className="break-words text-sm">1 camisa · Talla {camisa.talla}</p><p className="text-lg font-bold" aria-live="polite">Total: {dinero(pedido.total_centavos)} MXN</p><p className="text-sm">El pago se acuerda con el encargado.</p></>}
     {imagen && <img src={imagen} alt="Camisa del Trineo" className="mx-auto aspect-[1152/1408] w-full max-w-md rounded-lg object-contain shadow-md" loading="lazy" />}
   </section>;
 }

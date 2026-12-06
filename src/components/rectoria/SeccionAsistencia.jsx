@@ -18,13 +18,15 @@ export function SeccionAsistencia({ clubesDetalle, clubAsistenciaId, seleccionar
   const { modoOscuro, tema } = useTheme();
   const [subVista, setSubVista] = useState('padron');
   const [periodos, setPeriodos] = useState([]);
+  const [periodosListos, setPeriodosListos] = useState(false);
   const [idPeriodoSel, setIdPeriodoSel] = useState('');
 
   useEffect(() => {
     let montado = true;
     api.getAsistenciaPeriodos()
       .then((data) => { if (montado) setPeriodos(data); })
-      .catch(() => { /* selector auxiliar */ });
+      .catch(() => { /* selector auxiliar */ })
+      .finally(() => { if (montado) setPeriodosListos(true); });
     return () => { montado = false; };
   }, []);
 
@@ -45,7 +47,7 @@ export function SeccionAsistencia({ clubesDetalle, clubAsistenciaId, seleccionar
         <div>
           <label className={`block text-xs font-bold uppercase tracking-wider ${modoOscuro ? 'text-slate-400' : 'text-slate-600'} mb-1`}>Seleccionar Club</label>
           <select value={clubAsistenciaId} onChange={e => seleccionarClubAsistencia(e.target.value)}
-            className={`${modoOscuro ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'} border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 min-w-[200px]`}>
+            className={`box-border min-w-0 max-w-full ${modoOscuro ? 'bg-[#18223f] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'} border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/50 min-w-[200px]`}>
             <option value="">Seleccione un club</option>
             {clubesDetalle.map(c => <option key={c.id_club} value={c.id_club}>{c.nombre_club}</option>)}
           </select>
@@ -104,7 +106,12 @@ export function SeccionAsistencia({ clubesDetalle, clubAsistenciaId, seleccionar
             valor={idPeriodoSel}
             onChange={setIdPeriodoSel}
           />
-          <EstadisticasAsistencia idClub={idClubSel} idPeriodo={idPeriodoSel || undefined} />
+          <EstadisticasAsistencia
+            idClub={idClubSel}
+            idPeriodo={idPeriodoSel || undefined}
+            periodos={periodos}
+            periodosListos={periodosListos}
+          />
         </>
       )}
 

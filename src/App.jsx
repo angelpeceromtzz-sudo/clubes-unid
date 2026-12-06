@@ -1,6 +1,6 @@
 /* Punto de entrada principal. Renderiza la barra de navegación, las rutas (inicio, panel por rol) y el modal de inicio de sesión. */
 import { useState, useEffect, useCallback } from 'react';
-import { Routes, Route, useNavigate, useLocation, Navigate, matchPath } from 'react-router-dom';
+import { Routes, Route, useNavigate, useLocation, useParams, Navigate, matchPath } from 'react-router-dom';
 import { useAutenticacion } from './contexts/AuthContext';
 import { usePanelNav } from './contexts/PanelNavContext';
 import { useNoticias } from './contexts/NoticiasContext';
@@ -10,7 +10,7 @@ import { PiePagina } from './components/layout/PiePagina';
 import { ModalInicioSesion } from './components/modals/ModalInicioSesion';
 import { ModalNoticias } from './components/noticias/ModalNoticias';
 import { ModalActualizaciones } from './components/noticias/ModalActualizaciones';
-import { ModalConfirmacion } from './components/ui/ModalConfirmacion';
+import { ModalCerrarSesion } from './components/ui/ModalCerrarSesion';
 import { NavegacionInferiorMovil } from './components/layout/paneles-navegacion/NavegacionInferiorMovil';
 import { RutaProtegida } from './components/layout/RutaProtegida';
 import { PanelAlumno } from './pages/PanelAlumno';
@@ -39,7 +39,12 @@ import PaginaExperienciaEstudiantil from './pages/PaginaExperienciaEstudiantil';
 import { RutaClubActividad } from './components/actividades/RutaClubActividad';
 import { abrirPanelResponsable } from './services/panelResponsable';
 import PaginaPerfilPreferencias from './pages/PaginaPerfilPreferencias';
+import { PerfilAlumnoPanel } from './components/expediente/PerfilAlumnoPanel';
+import { NavegacionPanel } from './components/layout/paneles-navegacion/NavegacionPanel';
+import { usePanelAlumno } from './hooks/usePanelAlumno';
+import { ELEMENTOS_NAV_ALUMNO, ELEMENTOS_NAV_ADMIN, ELEMENTOS_NAV_RESPONSABLE_CLUB, ELEMENTOS_NAV_RECTORIA, ELEMENTOS_NAV_MURAL } from './constants/navegacion';
 import { FlujoOnboarding } from './components/onboarding/FlujoOnboarding';
+import { EVENTO_TUTORIAL_ESTADO, notificarEstadoTutorial } from './hooks/useTutorialActivo';
 import { ModalConsentimientoLegal } from './components/legal/ModalConsentimientoLegal';
 import { api, request } from './services/api';
 
@@ -70,6 +75,76 @@ function RedireccionNoticias() {
   return null;
 }
 
+function PerfilPorIdentificador() {
+  const { id } = useParams();
+  const { usuario } = useAutenticacion();
+  const navigate = useNavigate();
+  const idUsuario = usuario?.id_usuario ?? usuario?.id;
+  const d = usePanelAlumno();
+
+  if (!idUsuario) return <Navigate to="/campus/campeche/portal" replace />;
+  if (String(id) !== String(idUsuario)) {
+    return <Navigate to={`/usuarios/${idUsuario}/perfil`} replace />;
+  }
+
+  const esAlumno = usuario?.id_rol === 1;
+  const opciones = d.club ? ELEMENTOS_NAV_ALUMNO : [
+    { key: 'postulaciones', label: 'Mis postulaciones', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5h6M9 12h6M9 16h6' },
+    ...ELEMENTOS_NAV_ALUMNO.filter((item) => item.key === 'mis-actividades'),
+  ];
+  const rol = usuario?.id_rol;
+  let elementosNav = [];
+  let rutaPanel = null;
+  if (rol === 1) {
+    elementosNav = opciones;
+    rutaPanel = '/campus/campeche/alumno/panel';
+  } else if (rol === 3 || rol === 7) {
+    elementosNav = ELEMENTOS_NAV_ADMIN;
+    rutaPanel = '/admin/panel';
+  } else if (rol === 4) {
+    elementosNav = ELEMENTOS_NAV_RECTORIA;
+    rutaPanel = '/rectoria/panel';
+  } else if (rol === 6) {
+    elementosNav = ELEMENTOS_NAV_MURAL;
+    rutaPanel = '/mural/panel';
+  } else if (rol === 2 || rol === 5) {
+    elementosNav = ELEMENTOS_NAV_RESPONSABLE_CLUB;
+    rutaPanel = '/campus/campeche/portal/responsable-de-club/panel';
+  }
+
+  // Mantiene el sidebar de escritorio al ver el perfil.
+  if (elementosNav.length && rutaPanel) {
+    return (
+      <NavegacionPanel
+        elementosNav={elementosNav}
+        vistaActiva=""
+        onVistaChange={(key) => key === 'panel'
+          ? navigate(rutaPanel)
+          : navigate(`${rutaPanel}?seccion=${key}`)}
+        fullHeight={false}
+      >
+        <div className="mx-auto w-full max-w-3xl px-4 py-6 md:px-8 md:py-8">
+          <PerfilAlumnoPanel />
+        </div>
+      </NavegacionPanel>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 py-6 md:px-8 md:py-8">
+      <PerfilAlumnoPanel />
+    </div>
+  );
+}
+
+function RedireccionPerfilActual() {
+  const { usuario } = useAutenticacion();
+  const idUsuario = usuario?.id_usuario ?? usuario?.id;
+
+  if (!idUsuario) return <Navigate to="/campus/campeche/portal" replace />;
+  return <Navigate to={`/usuarios/${idUsuario}/perfil`} replace />;
+}
+
 // Las páginas públicas (landing y acerca) cambian entre sí como documentos
 // separados: al navegar se vuelve al inicio de la página de destino, igual
 // que un enlace tradicional. El sitio declara scroll-behavior: smooth en CSS,
@@ -90,6 +165,11 @@ const RUTAS_CONOCIDAS = [
   '/campus',
   '/campus/campeche',
   '/campus/campeche/portal',
+  '/panel',
+  '/perfil',
+  '/perfil/preferencias',
+  '/usuarios/:id/perfil',
+  '/campus/campeche/alumno/panel',
   '/campus/campeche/portal/club/:id',
   '/campus/campeche/portal/responsable-de-club/panel',
   '/campus/campeche/coordinacion/panel',
@@ -110,14 +190,13 @@ const RUTAS_CONOCIDAS = [
   '/noticias',
   '/eventos',
   '/calendario',
-  '/panel',
   '/admin/panel',
   '/rectoria/panel',
   '/mural/panel',
 ];
 
 function App() {
-  const { estaAutenticado, authReady, esAdmin, esCoordinacion, esResponsableClub, esRectoria, esResponsableMural, usuario, cerrarSesion, tieneInscripcionActiva } = useAutenticacion();
+  const { estaAutenticado, authReady, esAdmin, esCoordinacion, esResponsableClub, esRectoria, esResponsableMural, usuario, cerrarSesion, olvidarDispositivo, iniciarSesionConfiable, tieneInscripcionActiva } = useAutenticacion();
   const { itemsNav: panelItemsNav, onNavChange: panelOnNavChange } = usePanelNav();
   const { actualizacionesAbiertas } = useNoticias();
   const { tema, modoOscuro } = useTheme();
@@ -129,18 +208,101 @@ function App() {
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
   const [confirmarLogout, setConfirmarLogout] = useState(false);
+
+  useEffect(() => {
+    const abrirAcceso = () => {
+      setShowLogin(true);
+      navigate('/campus/campeche/portal', { replace: true });
+    };
+    window.addEventListener('clubsunid:reautenticacion-requerida', abrirAcceso);
+    return () => window.removeEventListener('clubsunid:reautenticacion-requerida', abrirAcceso);
+  }, [navigate]);
   const [catalogoKey] = useState(0);
   const [heroVisible, setHeroVisible] = useState(true);
   const [splashDone, setSplashDone] = useState(false);
   const [onboardingAbierto, setOnboardingAbierto] = useState(false);
   const [consentimientoPendiente, setConsentimientoPendiente] = useState(false);
   const [consentimientoError, setConsentimientoError] = useState(false);
+  const [, setRevisionTutorial] = useState(0);
 
   useEffect(() => {
-    if (!authReady || !estaAutenticado) {
-      setConsentimientoPendiente(false);
-      return undefined;
+    const alCambiarTutorial = () => setRevisionTutorial((revision) => revision + 1);
+    window.addEventListener(EVENTO_TUTORIAL_ESTADO, alCambiarTutorial);
+    return () => window.removeEventListener(EVENTO_TUTORIAL_ESTADO, alCambiarTutorial);
+  }, []);
+
+  useEffect(() => {
+    const alExpirarSesion = () => setShowLogin(true);
+    window.addEventListener('clubsunid:session-expired', alExpirarSesion);
+    return () => window.removeEventListener('clubsunid:session-expired', alExpirarSesion);
+  }, []);
+
+  const idUsuario = usuario?.id_usuario ?? usuario?.id;
+  const claveTutorialAlumno = idUsuario ? `tutorial_alumno_${idUsuario}_pending` : null;
+  const claveTutorialEnCurso = idUsuario ? `tutorial_alumno_${idUsuario}_en_curso` : null;
+  const tutorialEnCurso = !!claveTutorialEnCurso && (() => { try { return localStorage.getItem(claveTutorialEnCurso) === 'true'; } catch { return false; } })();
+  const tutorialPendiente = !!claveTutorialAlumno && (() => { try { return !!localStorage.getItem(claveTutorialAlumno); } catch { return false; } })();
+
+  const dejarTutorialAlumnoPendiente = useCallback((repetir = false) => {
+    if (!claveTutorialAlumno) return;
+    try { localStorage.setItem(claveTutorialAlumno, repetir ? 'repetir' : 'true'); } catch { /* La solicitud se puede volver a iniciar desde Ayuda. */ }
+    notificarEstadoTutorial(true);
+  }, [claveTutorialAlumno]);
+
+  const lanzarTutorialAlumno = useCallback((repetir = false) => {
+    const rutaPanelAlumno = '/campus/campeche/alumno/panel';
+    if (location.pathname === rutaPanelAlumno) {
+      window.dispatchEvent(new CustomEvent('clubsunid:iniciar-tutorial-alumno', { detail: { repetir } }));
+      return;
     }
+    dejarTutorialAlumnoPendiente(repetir);
+    navigate(rutaPanelAlumno);
+  }, [location.pathname, navigate, dejarTutorialAlumnoPendiente]);
+
+  // Mientras el tutorial del alumno esté pendiente o en curso, no permitir otras rutas.
+  useEffect(() => {
+    if (!estaAutenticado || !(tutorialPendiente || tutorialEnCurso)) return;
+    const rutaPanelAlumno = '/campus/campeche/alumno/panel';
+    if (location.pathname !== rutaPanelAlumno) {
+      navigate(rutaPanelAlumno, { replace: true });
+    }
+  }, [estaAutenticado, tutorialPendiente, tutorialEnCurso, location.pathname, navigate]);
+
+  const lanzarTutorialResponsable = useCallback((repetir = false) => {
+    const rutaPanelResponsable = '/campus/campeche/portal/responsable-de-club/panel';
+    const idUsuario = usuario?.id_usuario ?? usuario?.id;
+    if (location.pathname === rutaPanelResponsable) {
+      window.dispatchEvent(new CustomEvent('clubsunid:iniciar-tutorial-responsable', { detail: { repetir } }));
+      return;
+    }
+    if (idUsuario) {
+      try { localStorage.setItem(`tutorial_responsable_${idUsuario}_pending`, repetir ? 'repetir' : 'true'); } catch { /* La solicitud se puede volver a iniciar desde Ayuda. */ }
+      notificarEstadoTutorial(true);
+    }
+    navigate(rutaPanelResponsable);
+  }, [location.pathname, navigate, usuario?.id_usuario, usuario?.id]);
+
+  useEffect(() => {
+    const controlarMenuTutorial = (evento) => setMenuAbierto(evento.detail?.abierto === true);
+    const eventos = ['clubsunid:menu-tutorial', 'clubsunid:menu-tutorial-alumno'];
+    eventos.forEach((nombre) => window.addEventListener(nombre, controlarMenuTutorial));
+    return () => eventos.forEach((nombre) => window.removeEventListener(nombre, controlarMenuTutorial));
+  }, []);
+
+  useEffect(() => {
+    const solicitarRepeticion = () => lanzarTutorialAlumno(true);
+    window.addEventListener('clubsunid:repetir-tutorial-alumno', solicitarRepeticion);
+    return () => window.removeEventListener('clubsunid:repetir-tutorial-alumno', solicitarRepeticion);
+  }, [lanzarTutorialAlumno]);
+
+  useEffect(() => {
+    const solicitarRepeticion = () => lanzarTutorialResponsable(true);
+    window.addEventListener('clubsunid:repetir-tutorial-responsable', solicitarRepeticion);
+    return () => window.removeEventListener('clubsunid:repetir-tutorial-responsable', solicitarRepeticion);
+  }, [lanzarTutorialResponsable]);
+
+  useEffect(() => {
+    if (!authReady || !estaAutenticado || showLogin) return undefined;
     let vigente = true;
     api.get('/legal/estado').then((data) => {
       if (!vigente) return;
@@ -153,7 +315,7 @@ function App() {
       }
     });
     return () => { vigente = false; };
-  }, [authReady, estaAutenticado, usuario?.id_usuario]);
+  }, [authReady, estaAutenticado, showLogin, usuario?.id_usuario]);
 
   const debeAbrirOnboarding =
     authReady && estaAutenticado && esAlumnoOnboarding && estadoOnboarding === 'pendiente' && !onboardingAbierto && !consentimientoPendiente;
@@ -188,19 +350,49 @@ function App() {
     if (!actualizacionesAbiertas && location.pathname !== '/noticias' && location.pathname !== '/calendario' && !location.pathname.startsWith('/actividades')) redirigirPostLogin();
   }, [redirigirPostLogin, location.pathname, actualizacionesAbiertas]);
 
+  const handleLoginClick = useCallback(async () => {
+    // Tras un logout la cuenta confiable sigue en el navegador. Intenta
+    // recuperar la sesión antes de mostrar el formulario OTP; si no existe,
+    // expiró o fue revocada, el modal ofrece el acceso normal.
+    const resultado = await iniciarSesionConfiable();
+    if (resultado.ok) {
+      handleLoginSuccess();
+      return;
+    }
+    setShowLogin(true);
+  }, [handleLoginSuccess, iniciarSesionConfiable]);
+
   const aceptarLegalDesdeLogin = useCallback(async () => {
     await request('/legal/aceptar', { method: 'POST', body: JSON.stringify({ terminos: true, privacidad: true }) });
     setConsentimientoPendiente(false);
   }, []);
 
-   function handleLogout() {
-    cerrarSesion();
-    navigate('/campus/campeche/portal');
-    setMenuAbierto(false);
-    setConfirmarLogout(false);
+  async function handleLogout() {
+    try {
+      await cerrarSesion();
+    } catch (err) {
+      console.error('[Auth] No se pudo completar el cierre de sesión:', err);
+    } finally {
+      navigate('/campus/campeche/portal');
+      setMenuAbierto(false);
+      setConfirmarLogout(false);
+    }
+  }
+
+  async function handleForgetDevice() {
+    try {
+      await olvidarDispositivo();
+    } catch (err) {
+      console.error('[Auth] No se pudo olvidar el dispositivo:', err);
+    } finally {
+      navigate('/campus/campeche/portal');
+      setMenuAbierto(false);
+      setConfirmarLogout(false);
+    }
   }
 
   const mostrarFiltros = location.pathname === '/campus/campeche/portal';
+  const esDetalleClubPortal = location.pathname.startsWith('/campus/campeche/portal/club/');
 
   // La landing /conoce-clubs y la página /acerca-del-proyecto se montan
   // fuera del layout del sistema con este return temprano (mismo patrón que
@@ -219,8 +411,9 @@ function App() {
   // Los cuatro paneles muestran el logotipo completo en la navbar; el detalle de
   // club conserva la variante compacta ("Volver al Portal"), y por eso su altura
   // coincide con NAVBAR_HEIGHT y no con la del logotipo de NAVBAR_HEIGHT_LOGO.
-  const esRutaPanel = ['/panel', '/campus/campeche/portal/responsable-de-club/panel', '/admin/panel', '/rectoria/panel', '/mural/panel'].includes(location.pathname);
+  const esRutaPanel = ['/campus/campeche/alumno/panel', '/campus/campeche/portal/responsable-de-club/panel', '/admin/panel', '/rectoria/panel', '/mural/panel', '/perfil'].includes(location.pathname) || /^\/usuarios\/\d+\/perfil$/.test(location.pathname);
   const alturaNavbar = esRutaPanel ? NAVBAR_HEIGHT_LOGO : NAVBAR_HEIGHT;
+  const chatClubAbierto = esRutaPanel && new URLSearchParams(location.search).get('seccion') === 'chat-club';
 
   // La encuesta pública se monta FUERA del layout de abajo, a propósito: es la
   // única ruta que no vive dentro de la aplicación. El catálogo ("/" y
@@ -242,13 +435,18 @@ function App() {
   // una pantalla en blanco sin navbar.
   if (location.pathname.startsWith('/encuesta/')) {
     return (
-      <Routes>
-        <Route
-          path="/encuesta/:slug"
-          element={<PaginaEncuesta key={location.pathname} />}
-        />
-        <Route path="*" element={<PaginaNoEncontrada />} />
-      </Routes>
+      <>
+        <Routes>
+          <Route
+            path="/encuesta/:slug"
+            element={<PaginaEncuesta key={location.pathname} onLoginClick={handleLoginClick} />}
+          />
+          <Route path="*" element={<PaginaNoEncontrada />} />
+        </Routes>
+        {showLogin && (
+          <ModalInicioSesion onClose={handleLoginSuccess} onAceptarLegal={aceptarLegalDesdeLogin} />
+        )}
+      </>
     );
   }
 
@@ -313,7 +511,7 @@ function App() {
     } else if (esResponsableMural) {
       navigate('/mural/panel');
     } else {
-      navigate('/panel');
+      navigate('/campus/campeche/alumno/panel');
     }
     setMenuAbierto(false);
   }
@@ -325,7 +523,7 @@ function App() {
 
 return (
       <div
-        className={`min-h-dvh font-sans transition-colors duration-300 overflow-x-clip pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0 ${esLandingGeneral ? '' : 'lg:pt-[var(--navbar-height)]'} ${tema.bg} ${tema.text}`}
+        className={`min-h-dvh font-sans transition-colors duration-300 overflow-x-clip ${chatClubAbierto ? 'pb-[calc(3.4375rem+env(safe-area-inset-bottom,0px))]' : 'pb-[calc(4rem+env(safe-area-inset-bottom,0px))]'} lg:pb-0 ${esLandingGeneral ? '' : 'lg:pt-[var(--navbar-height)]'} ${tema.bg} ${tema.text}`}
       style={{ '--navbar-height': modoOscuro && !esLandingGeneral && !esOferta && location.pathname !== '/campus/campeche/portal' ? `${alturaNavbar}px` : '0px' }}
     >
       {consentimientoPendiente && estaAutenticado && !['/terminos', '/privacidad'].includes(location.pathname) && (
@@ -349,11 +547,11 @@ return (
           setMenuAbierto={setMenuAbierto}
           onLogoClick={irACatalogo}
           user={usuario}
-          onLoginClick={() => setShowLogin(true)}
+          onLoginClick={handleLoginClick}
           onLogout={() => setConfirmarLogout(true)}
           onPanelClick={irAPanel}
           mostrarFiltros={mostrarFiltros}
-          mostrarNoticias={mostrarFiltros || location.pathname === '/admin/panel'}
+          mostrarNoticias={mostrarFiltros || esDetalleClubPortal || location.pathname === '/calendario' || location.pathname === '/admin/panel' || location.pathname === '/campus/campeche/alumno/panel' || location.pathname === '/campus/campeche/portal/responsable-de-club/panel' || /^\/usuarios\/\d+\/perfil$/.test(location.pathname)}
           mostrarLogo={esRutaPanel}
           onVolverCatalogo={irACatalogo}
           contenidoMax={location.pathname.startsWith('/campus/campeche/portal/club/') ? '7xl' : null}
@@ -365,18 +563,14 @@ return (
         />
       )}
 
-      {!onboardingAbiertoEfectivo && estaAutenticado && !(location.pathname === '/calendario' && new URLSearchParams(location.search).get('vista') === 'mural') && <ModalNoticias />}
-      {!onboardingAbiertoEfectivo && estaAutenticado && <ModalActualizaciones onLoginClick={() => setShowLogin(true)} />}
+      {!onboardingAbiertoEfectivo && estaAutenticado && !tutorialPendiente && !tutorialEnCurso && !(location.pathname === '/calendario' && new URLSearchParams(location.search).get('vista') === 'mural') && <ModalNoticias />}
+      {!onboardingAbiertoEfectivo && estaAutenticado && <ModalActualizaciones onLoginClick={handleLoginClick} />}
 
-      <ModalConfirmacion
+      <ModalCerrarSesion
         show={confirmarLogout}
-        titulo="Cerrar sesión"
-        mensaje="¿Seguro que quieres cerrar sesión?"
-        textoConfirmar="Cerrar sesión"
-        textoCancelar="Cancelar"
-        tamanoTextoBoton="text-xs"
-        onConfirmar={handleLogout}
-        onCancelar={() => setConfirmarLogout(false)}
+        onClose={() => setConfirmarLogout(false)}
+        onCerrarSesion={handleLogout}
+        onOlvidarDispositivo={handleForgetDevice}
       />
 
       {showLogin && (
@@ -389,8 +583,9 @@ return (
             <FlujoOnboarding
               onCompletar={() => {
                 marcarCompletadoOnboarding();
-                try { localStorage.setItem('tutorial_alumno_pending', 'true'); } catch { /* La guía es opcional. */ }
                 setOnboardingAbierto(false);
+                if (location.pathname.startsWith('/actividades')) dejarTutorialAlumnoPendiente();
+                else lanzarTutorialAlumno(false);
               }}
             />
           </div>
@@ -399,18 +594,18 @@ return (
 
       <Routes>
         <Route path="/actividades" element={<PaginaActividades />} />
-        <Route path="/actividades/mis-registros" element={<MisActividades onLoginClick={() => setShowLogin(true)} />} />
-        <Route path="/actividades/gestion" element={<GestionActividades onLoginClick={() => setShowLogin(true)} />} />
-        <Route path="/actividades/asistencia/:idEdicion" element={<PaginaAsistenciaActividad key={location.pathname} onLoginClick={() => setShowLogin(true)} />} />
+        <Route path="/actividades/mis-registros" element={<MisActividades onLoginClick={handleLoginClick} />} />
+        <Route path="/actividades/gestion" element={<GestionActividades onLoginClick={handleLoginClick} />} />
+        <Route path="/actividades/asistencia/:idEdicion" element={<PaginaAsistenciaActividad key={location.pathname} onLoginClick={handleLoginClick} />} />
         <Route path="/actividades/misiones/registro/:folio" element={<PaginaRegistroInvitadoMisiones key={location.pathname} />} />
         <Route path="/actividades/trineo/registro/:folio" element={<PaginaRegistroInvitadoTrineo key={location.pathname} />} />
-        <Route path="/actividades/:slug" element={<DetalleActividad onLoginClick={() => setShowLogin(true)} />} />
+        <Route path="/actividades/:slug" element={<DetalleActividad onLoginClick={handleLoginClick} />} />
         <Route path="/campus/campeche/portal" element={
-          <PaginaInicio key={catalogoKey} onLoginClick={() => setShowLogin(true)} />
+          <PaginaInicio key={catalogoKey} onLoginClick={handleLoginClick} />
         } />
         <Route path="/noticias" element={<RedireccionNoticias />} />
         <Route path="/eventos" element={<RedireccionNoticias />} />
-        <Route path="/calendario" element={<PaginaCalendario onLoginClick={() => setShowLogin(true)} />} />
+        <Route path="/calendario" element={<PaginaCalendario onLoginClick={handleLoginClick} />} />
         {/* Compatibilidad: la landing anterior de Campeche ahora vive en
             /campus/campeche. */}
         <Route path="/conoce-clubs" element={<Navigate to="/campus/campeche" replace />} />
@@ -427,10 +622,21 @@ return (
             <PaginaPerfilPreferencias />
           </RutaProtegida>
         } />
-        <Route path="/campus/campeche/portal/club/:id" element={
-          <RutaClubActividad onLoginClick={() => setShowLogin(true)} />
+        <Route path="/perfil" element={
+          <RutaProtegida>
+            <RedireccionPerfilActual />
+          </RutaProtegida>
         } />
-        <Route path="/panel" element={
+        <Route path="/usuarios/:id/perfil" element={
+          <RutaProtegida>
+            <PerfilPorIdentificador />
+          </RutaProtegida>
+        } />
+        <Route path="/campus/campeche/portal/club/:id" element={
+          <RutaClubActividad onLoginClick={handleLoginClick} />
+        } />
+        <Route path="/panel" element={<Navigate to="/campus/campeche/alumno/panel" replace />} />
+        <Route path="/campus/campeche/alumno/panel" element={
           <RutaProtegida>
             <PanelAlumno />
           </RutaProtegida>
@@ -470,7 +676,7 @@ return (
         <NavegacionInferiorMovil
           estaAutenticado={estaAutenticado}
           tieneInscripcionActiva={tieneInscripcionActiva}
-          onLoginClick={() => setShowLogin(true)}
+          onLoginClick={handleLoginClick}
           onInicioClick={irACatalogo}
         />
       )}

@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 /* Hook compartido para la vista ejecutiva de Administración y Rectoría. */
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../services/api';
 
 export function useVistaEjecutiva() {
@@ -21,6 +21,8 @@ export function useVistaEjecutiva() {
   const [licenciaturas, setLicenciaturas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
+  const [avisoParcial, setAvisoParcial] = useState('');
+  const cargaActual = useRef(0);
 
   const [filtros, setFiltros] = useState({
     id_periodo: '',
@@ -30,8 +32,12 @@ export function useVistaEjecutiva() {
   });
 
   const cargar = useCallback(async () => {
+    // Un cambio de filtros puede disparar una carga antes de que termine la
+    // anterior. Sólo la última puede escribir estado.
+    const idCarga = ++cargaActual.current;
     setCargando(true);
     setError('');
+    setAvisoParcial('');
     const paramsPanel = new URLSearchParams();
     if (filtros.id_club) paramsPanel.set('id_club', filtros.id_club);
 
@@ -57,11 +63,31 @@ export function useVistaEjecutiva() {
     const qs = (p) => p.toString() ? `?${p.toString()}` : '';
 
     try {
-      const [datosStats, ocupacion, top, clubes, panel, datosAsistencia, datosEncuestas, datosListaEncuestas, datosPeriodos, datosLicenciaturas, datosPreferencias] = await Promise.all([
+      // Los datos básicos son imprescindibles: sin ellos no hay panel.
+      const criticas = await Promise.allSettled([
         api.get(`/estadisticas/panel${qs(paramsPanel)}`),
         api.get(`/estadisticas/ocupacion-clubes${qs(paramsOcupacion)}`),
         api.get(`/estadisticas/top-clubes${qs(paramsTop)}`),
         api.get('/estadisticas/clubes-detalle'),
+      ]);
+      if (idCarga !== cargaActual.current) return;
+
+      const falloCritico = criticas.find((resultado) => resultado.status === 'rejected');
+      if (falloCritico) {
+        console.error('Error al cargar datos básicos de la vista ejecutiva:', falloCritico.reason);
+        setError('Error al cargar la vista ejecutiva');
+        return;
+      }
+      const [datosStats, ocupacion, top, clubes] = criticas.map((resultado) => resultado.value);
+      setStats(datosStats);
+      setOcupacionClubes(ocupacion);
+      setTopClubes(top);
+      setClubesDetalle(clubes);
+
+      // El resto alimenta secciones o filtros concretos. Si uno falla (por
+      // ejemplo /catalogos/licenciaturas), el panel sigue siendo útil: se avisa
+      // de lo que falta en vez de descartar también lo que sí llegó.
+      const complementarias = await Promise.allSettled([
         api.get(`/admin/panel-data${qs(paramsPanelData)}`),
         api.get(`/estadisticas/asistencia-ejecutiva${qs(paramsAsistencia)}`),
         api.get(`/estadisticas/encuestas-ejecutivas${qs(paramsEncuestas)}`),
@@ -70,10 +96,16 @@ export function useVistaEjecutiva() {
         api.get('/catalogos/licenciaturas'),
         api.get('/me/resumen'),
       ]);
-      setStats(datosStats);
-      setOcupacionClubes(ocupacion);
-      setTopClubes(top);
-      setClubesDetalle(clubes);
+      if (idCarga !== cargaActual.current) return;
+
+      const nombres = ['panel de administración', 'asistencia', 'encuestas ejecutivas', 'lista de encuestas', 'periodos de asistencia', 'catálogo de licenciaturas', 'resumen personal'];
+      const fallidas = complementarias.flatMap((resultado, indice) => resultado.status === 'rejected' ? [nombres[indice]] : []);
+      if (fallidas.length) {
+        console.error('Datos parciales en la vista ejecutiva:', fallidas);
+        setAvisoParcial(`No se pudieron cargar: ${fallidas.join(', ')}. El resto del panel está disponible.`);
+      }
+
+      const [panel, datosAsistencia, datosEncuestas, datosListaEncuestas, datosPeriodos, datosLicenciaturas, datosPreferencias] = complementarias.map((resultado) => resultado.status === 'fulfilled' ? resultado.value : null);
       setPanelData(panel);
       setAsistencia(datosAsistencia);
       setEncuestas(datosEncuestas);
@@ -81,11 +113,8 @@ export function useVistaEjecutiva() {
       setPeriodos(Array.isArray(datosPeriodos) ? datosPeriodos : []);
       setLicenciaturas(Array.isArray(datosLicenciaturas) ? datosLicenciaturas : []);
       setPreferencias(datosPreferencias || null);
-    } catch (err) {
-      console.error('Error al cargar vista ejecutiva:', err);
-      setError('Error al cargar la vista ejecutiva');
     } finally {
-      setCargando(false);
+      if (idCarga === cargaActual.current) setCargando(false);
     }
   }, [filtros.id_club, filtros.id_periodo, filtros.carrera, filtros.estado]);
 
@@ -165,6 +194,7 @@ export function useVistaEjecutiva() {
     preferencias,
     cargando,
     error,
+    avisoParcial,
     filtros,
     aplicarFiltros,
     recargar: cargar,

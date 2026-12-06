@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTheme } from '../../../contexts/ThemeContext';
+import { useAdminSecret } from '../../../contexts/AdminSecretContext';
 import { FormularioNotificacion } from '../../formularios/FormularioNotificacion';
 import { api } from '../../../services/api';
 import { Alerta } from '../../ui/Alerta';
@@ -15,6 +16,7 @@ const AUDIENCIAS = [
 
 export function SeccionAnuncios({ clubes, onSuccess }) {
   const { tema, cardCls } = useTheme();
+  const { solicitarAdminSecret } = useAdminSecret();
   const [anuncios, setAnuncios] = useState([]);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
@@ -67,7 +69,11 @@ export function SeccionAnuncios({ clubes, onSuccess }) {
     if (!formEdit.titulo.trim() || !formEdit.mensaje.trim()) return;
     if (formEdit.audiencia === 'club' && !formEdit.id_club) return;
 
-    const password = window.prompt('Ingresa la contraseña de administrador para modificar el anuncio:');
+    const password = await solicitarAdminSecret({
+      titulo: 'Modificar anuncio',
+      descripcion: 'Ingresa la contraseña de administrador para confirmar la modificación del anuncio.',
+      textoConfirmar: 'Guardar cambios',
+    });
     if (!password) return;
 
     setGuardando(true);

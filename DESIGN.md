@@ -1,6 +1,6 @@
 # DESIGN.md — Clubs UNID
 
-Guía de diseño basada en el **código actual del repositorio**. Sirve de referencia para interfaces nuevas, en especial la landing pública `Clubs UNID Campeche`.
+Guía de diseño basada en el **código actual del repositorio**. Sirve de referencia para interfaces nuevas, en especial la landing pública `Clubs UNID`.
 
 > **Alcance del análisis:** lectura de código fuente, configuración y recursos. **No** se verificó en navegador (sin herramientas de UI en la sesión de elaboración). Donde se afirme un valor, se cita el archivo que lo sostiene.
 
@@ -19,12 +19,12 @@ Cada regla se marca como:
 | Elemento | Regla | Origen |
 |----------|-------|--------|
 | Sistema | **Clubs UNID** — gestión de clubes universitarios | `README.md` |
-| Presentación pública | **Clubs UNID Campeche** | `index.html` (`<title>`), `src/config/landing.js` |
+| Presentación pública | **Clubs UNID** | `index.html` (`<title>`), `vite.config.js` (manifest), `src/config/landing.js` |
 | Enfoque visual | Oscuro por defecto («azul noche») con acento **ámbar**; modo claro alternativo | `src/contexts/ThemeContext.jsx` (`modoOscuro` inicia en `true`) |
 | Estilos | **Tailwind CSS 4** vía `@import "tailwindcss"`; sin `tailwind.config.*` ni tokens CSS globales | `src/index.css`, `package.json` |
 | Fuentes | `font-sans` de Tailwind (pila del sistema). **No** hay `@font-face` ni Google Fonts | `src/App.jsx:132`; grep de `@font-face` sin resultados |
 | Iconografía | Lucide React, con nombres compatibles a través del componente `Icono`; símbolos académicos con color por categoría | `src/components/ui/Icono.jsx`, `src/constants/tiposFecha.js` |
-| Marca gráfica | `logo-lobo.svg` (navbar), `lobounid.png` (marca de agua encuesta/landing), `LogoU.png` (Portal), `favicon.svg` | `public/`, `src/components/layout/barra-navegacion/Logotipo.jsx`, `FondoEncuesta.jsx`, `BotonPortal.jsx` |
+| Marca gráfica | `lobounid.png` (navbar, splash, favicon e icono PWA), `LogoU.png` (Portal) | `public/branding/`, `public/pwa-icon.png`, `Logotipo.jsx`, `SplashScreen.jsx`, `FondoEncuesta.jsx`, `BotonPortal.jsx` |
 
 **Alcance de esta guía:** páginas públicas (`/`, `/club/:id`, `/conoce-clubs`, `/encuesta/:slug`, `/calendario?vista=mural`) y componentes compartidos de `src/components/ui` y `layout`. El calendario sin `vista=mural` requiere sesión desde PBI-18. Los paneles (`/panel`, `/presidente`, `/admin`, `/rectoria`) se describen aparte (sección 12).
 
@@ -233,10 +233,10 @@ Tailwind 4 con breakpoints por defecto. Puntos **usados de forma consistente** e
 
 | Recurso | Ruta | Uso | Origen |
 |---------|------|-----|--------|
-| Logo lobo (navbar) | `src/assets/logo-lobo.svg` importado | Navbar / splash | `Logotipo.jsx` |
+| Logo lobo (navbar) | `public/branding/lobounid.png` | Navbar / splash / icono PWA | `Logotipo.jsx`, `SplashScreen.jsx`, `vite.config.js` |
 | Marca de agua lobo | `public/lobounid.png` | Fondo encuesta y landing | `FondoEncuesta`, `PaginaConoceClubs` |
 | Logo UNID (Portal) | `public/LogoU.png` | Botón «Portal» | `BotonPortal.jsx` |
-| Favicon | `public/favicon.svg` | Pestaña | `index.html` |
+| Favicon / icono PWA | `public/pwa-icon.png` | Pestaña, app instalable, notificaciones y página offline | `index.html`, `vite.config.js`, `NotificationContext.jsx`, `offline.html` |
 | Imágenes de club | `imagen_portada` (URL o `/uploads/…`) | Tarjeta, detalle | `utils/imagen.js` → `obtenerUrlImagen` |
 | Hero banners | API diapositivas (`url_imagen` + `url_imagen_movil` opcional) | Carrusel `/` | `Heroe.jsx`, `routes/diapositivasHero.js` |
 | Hero landing (foto protagonista) | `LANDING.hero.imagen` (asset en `public/` o null) | Banda A de `/conoce-clubs` | `PaginaConoceClubs`, `src/config/landing.js` |
@@ -272,7 +272,7 @@ Tailwind 4 con breakpoints por defecto. Puntos **usados de forma consistente** e
 
 ---
 
-## 11. Landing de Clubs UNID Campeche
+## 11. Landing de Clubs UNID
 
 Ruta: **`/conoce-clubs`** (`App.jsx` → `PaginaConoceClubs`). Pública, sin `RutaProtegida`. La versión vigente es el **rediseño Mobile First** (octubre 2026), con la ronda posterior de mejora visual y animaciones: se verificó en navegador con Playwright/Chromium a 320, 390, 768 y 1440 px, en temas claro y oscuro (sin desbordes horizontales, sin errores de consola nuevos, foco, anclas y `prefers-reduced-motion` medidos).
 
