@@ -56,6 +56,15 @@ async function preguntar(pregunta, contexto) {
   return { status: res.status, datos: await res.json() };
 }
 
+test('Uriel responde un saludo sin Gemini y explica cuando falta la clave para otras preguntas', async () => {
+  const saludo = await preguntar('hola');
+  assert.equal(saludo.status, 200);
+  assert.match(saludo.datos.respuesta, /¡Hola! Soy Uriel/);
+  const otraPregunta = await preguntar('¿Me puedes ayudar?');
+  assert.equal(otraPregunta.status, 503);
+  assert.match(otraPregunta.datos.error, /GEMINI_API_KEY/);
+});
+
 test('Uriel explica Vive y sigue la conversación con fuente sin depender de Gemini', async () => {
   const primera = await preguntar('¿Qué es el MFI?');
   assert.equal(primera.status, 200);
