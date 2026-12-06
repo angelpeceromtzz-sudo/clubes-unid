@@ -14,7 +14,7 @@ test('camisas: la talla de Trineo es opcional y el precio se valida en centavos'
   for (const precio of [-1, 1.5, '16000', true, 100000001]) assert.throws(() => normalizarCamposActividad(campos.map((campo) => campo.clave === 'talla' ? { ...campo, precio_camisa_centavos: precio } : campo), 'trineo'), { status: 400 });
 });
 
-test('camisas: no pedir camisa cuesta cero y pedirla requiere una talla y un precio válidos', () => {
+test('camisas: no pedir camisa cuesta cero y una talla sin precio genera camisa a cero', () => {
   const campo = { opciones: ['M', 'L'], precio_camisa_centavos: 16000 };
   assert.equal(cotizarCamisaTrineo({ solicita: false }).total_centavos, 0);
   assert.throws(() => cotizarCamisaTrineo({ campo, talla: 'L' }), { status: 400 });
@@ -23,7 +23,7 @@ test('camisas: no pedir camisa cuesta cero y pedirla requiere una talla y un pre
   assert.equal(pedido.total_centavos, 16000);
   assert.deepEqual(pedido.lineas.map(({ talla, cantidad, precio_centavos, subtotal_centavos }) => ({ talla, cantidad, precio_centavos, subtotal_centavos })), [{ talla: 'L', cantidad: 1, precio_centavos: 16000, subtotal_centavos: 16000 }]);
   for (const cambio of [{ solicita: 'true' }, { talla: '' }, { talla: 'XXL' }]) assert.throws(() => cotizarCamisaTrineo({ campo, solicita: true, talla: 'L', ...cambio }), { status: 400 });
-  assert.throws(() => cotizarCamisaTrineo({ campo: { opciones: ['L'] }, solicita: true, talla: 'L' }), { status: 409 });
+  assert.equal(cotizarCamisaTrineo({ campo: { opciones: ['L'] }, solicita: true, talla: 'L' }).total_centavos, 0);
   assert.equal(cotizarCamisaTrineo({ campo: { ...campo, precio_camisa_centavos: 0 }, solicita: true, talla: 'M' }).total_centavos, 0);
 });
 

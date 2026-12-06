@@ -15,12 +15,6 @@ export function InfoAdicionalClub({ club, modoOscuro }) {
     ? Math.min(100, Math.max(0, Math.round((cupoActual / cupoMaximo) * 100)))
     : 0;
 
-  const datos = [
-    { icono: 'users', etiqueta: 'Cupo máximo', valor: cupoMaximo || '—' },
-    { icono: 'plus', etiqueta: 'Disponibles', valor: cupoMaximo ? disponibles : '—' },
-    { icono: 'trophy', etiqueta: 'Categoría', valor: club.categoria || 'General' },
-  ];
-
   return (
     <section className={`rounded-2xl border p-6 md:p-8 ${c.bg}`}>
       <div className="flex items-center gap-3 mb-5">
@@ -28,14 +22,14 @@ export function InfoAdicionalClub({ club, modoOscuro }) {
           <Icono nombre="info" strokeWidth={2} className={`h-5 w-5 ${modoOscuro ? 'text-amber-400' : 'text-amber-600'}`} />
         </div>
         <div>
-          <h2 className={`text-xl font-black tracking-tight ${c.title}`}>Información adicional</h2>
-          <p className={`text-xs ${c.text}`}>Cupo, categoría y lugar de las actividades del club.</p>
+          <h2 className={`text-xl font-black tracking-tight ${c.title}`}>Ocupación del cupo</h2>
+          <p className={`text-xs ${c.text}`}>Inscripciones activas respecto al cupo del club.</p>
         </div>
       </div>
 
       <div className={`rounded-xl p-4 ${c.fila}`}>
         <div className="flex items-center justify-between gap-3">
-          <p className={`text-xs font-bold uppercase tracking-wider ${c.title}`}>Ocupación del cupo</p>
+          <p className={`text-xs font-bold uppercase tracking-wider ${c.title}`}>Cupo ocupado</p>
           <span className={`text-sm font-black ${c.title}`}>
             {cupoActual} / {cupoMaximo || '—'}
           </span>
@@ -52,28 +46,6 @@ export function InfoAdicionalClub({ club, modoOscuro }) {
             : 'Este club no tiene un cupo máximo definido.'}
         </p>
       </div>
-
-      <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
-        {datos.map((dato) => (
-          <div key={dato.etiqueta} className={`p-4 rounded-xl ${c.fila}`}>
-            <div className="flex items-center gap-2">
-              <Icono nombre={dato.icono} strokeWidth={2} className={`h-4 w-4 shrink-0 ${modoOscuro ? 'text-amber-400' : 'text-amber-600'}`} />
-              <p className={`text-xs font-medium ${c.text}`}>{dato.etiqueta}</p>
-            </div>
-            <p className={`mt-2 text-xl font-black break-words ${c.title}`}>{dato.valor}</p>
-          </div>
-        ))}
-      </div>
-
-      {club.lugar_actividades && (
-        <div className={`mt-4 flex items-center gap-3 p-4 rounded-xl ${c.fila}`}>
-          <Icono nombre="location" strokeWidth={2} className={`h-5 w-5 shrink-0 ${modoOscuro ? 'text-amber-400' : 'text-amber-600'}`} />
-          <div>
-            <p className={`text-xs font-medium ${c.text}`}>Lugar de actividades</p>
-            <p className={`text-sm font-bold ${c.title}`}>{club.lugar_actividades}</p>
-          </div>
-        </div>
-      )}
     </section>
   );
 }

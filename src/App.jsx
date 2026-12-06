@@ -49,6 +49,7 @@ import { ModalConsentimientoLegal } from './components/legal/ModalConsentimiento
 import { api, request } from './services/api';
 
 import PaginaEncuesta from './pages/PaginaEncuesta';
+import { PaginaInicioSesionAdmin } from './pages/PaginaInicioSesionAdmin';
 import { PaginaNoEncontrada } from './pages/PaginaNoEncontrada';
 import { useAuthRedirect } from './hooks/useAuthRedirect';
 import { useEstadoOnboarding } from './hooks/useEstadoOnboarding';
@@ -87,7 +88,6 @@ function PerfilPorIdentificador() {
     return <Navigate to={`/usuarios/${idUsuario}/perfil`} replace />;
   }
 
-  const esAlumno = usuario?.id_rol === 1;
   const opciones = d.club ? ELEMENTOS_NAV_ALUMNO : [
     { key: 'postulaciones', label: 'Mis postulaciones', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5h6M9 12h6M9 16h6' },
     ...ELEMENTOS_NAV_ALUMNO.filter((item) => item.key === 'mis-actividades'),
@@ -190,13 +190,14 @@ const RUTAS_CONOCIDAS = [
   '/noticias',
   '/eventos',
   '/calendario',
+  '/admin/inicio-sesion',
   '/admin/panel',
   '/rectoria/panel',
   '/mural/panel',
 ];
 
 function App() {
-  const { estaAutenticado, authReady, esAdmin, esCoordinacion, esResponsableClub, esRectoria, esResponsableMural, usuario, cerrarSesion, olvidarDispositivo, iniciarSesionConfiable, tieneInscripcionActiva } = useAutenticacion();
+  const { estaAutenticado, authReady, tieneDispositivoConfiable, esAdmin, esCoordinacion, esResponsableClub, esRectoria, esResponsableMural, usuario, cerrarSesion, olvidarDispositivo, iniciarSesionConfiable, tieneInscripcionActiva } = useAutenticacion();
   const { itemsNav: panelItemsNav, onNavChange: panelOnNavChange } = usePanelNav();
   const { actualizacionesAbiertas } = useNoticias();
   const { tema, modoOscuro } = useTheme();
@@ -207,6 +208,8 @@ function App() {
   const { estado: estadoOnboarding, esAlumno: esAlumnoOnboarding, marcarCompletado: marcarCompletadoOnboarding } = useEstadoOnboarding(usuario);
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
+  const loginAbiertoPorRuta = location.state?.abrirLogin === true;
+  const mostrarModalLogin = showLogin || loginAbiertoPorRuta;
   const [confirmarLogout, setConfirmarLogout] = useState(false);
 
   useEffect(() => {
@@ -302,7 +305,7 @@ function App() {
   }, [lanzarTutorialResponsable]);
 
   useEffect(() => {
-    if (!authReady || !estaAutenticado || showLogin) return undefined;
+    if (!authReady || !estaAutenticado || mostrarModalLogin) return undefined;
     let vigente = true;
     api.get('/legal/estado').then((data) => {
       if (!vigente) return;
@@ -315,7 +318,7 @@ function App() {
       }
     });
     return () => { vigente = false; };
-  }, [authReady, estaAutenticado, showLogin, usuario?.id_usuario]);
+  }, [authReady, estaAutenticado, mostrarModalLogin, usuario?.id_usuario]);
 
   const debeAbrirOnboarding =
     authReady && estaAutenticado && esAlumnoOnboarding && estadoOnboarding === 'pendiente' && !onboardingAbierto && !consentimientoPendiente;
@@ -347,8 +350,11 @@ function App() {
 
   const handleLoginSuccess = useCallback(() => {
     setShowLogin(false);
+    if (location.state?.abrirLogin) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
     if (!actualizacionesAbiertas && location.pathname !== '/noticias' && location.pathname !== '/calendario' && !location.pathname.startsWith('/actividades')) redirigirPostLogin();
-  }, [redirigirPostLogin, location.pathname, actualizacionesAbiertas]);
+  }, [redirigirPostLogin, location.pathname, location.state, actualizacionesAbiertas, navigate]);
 
   const handleLoginClick = useCallback(async () => {
     // Tras un logout la cuenta confiable sigue en el navegador. Intenta
@@ -366,6 +372,16 @@ function App() {
     await request('/legal/aceptar', { method: 'POST', body: JSON.stringify({ terminos: true, privacidad: true }) });
     setConsentimientoPendiente(false);
   }, []);
+
+  // Al abrir un documento legal desde el login se cierra el modal para que la
+  // página no quede tapada. El botón «Volver al inicio de sesión» regresa al
+  // portal con `abrirLogin` y el efecto de abajo vuelve a mostrar el modal.
+  const abrirDocumentoLegal = useCallback((campo) => {
+    setShowLogin(false);
+    navigate(campo === 'terminos' ? '/terminos' : '/privacidad', {
+      state: { desdeLogin: true, rutaOrigen: `${location.pathname}${location.search}` },
+    });
+  }, [navigate, location.pathname, location.search]);
 
   async function handleLogout() {
     try {
@@ -443,9 +459,23 @@ function App() {
           />
           <Route path="*" element={<PaginaNoEncontrada />} />
         </Routes>
-        {showLogin && (
-          <ModalInicioSesion onClose={handleLoginSuccess} onAceptarLegal={aceptarLegalDesdeLogin} />
+        {mostrarModalLogin && (
+          <ModalInicioSesion onClose={handleLoginSuccess} onAceptarLegal={aceptarLegalDesdeLogin} onVerDocumento={abrirDocumentoLegal} />
         )}
+      </>
+    );
+  }
+
+  // El acceso de administración vive fuera del modal OTP y del layout del
+  // sistema: es una pantalla de login simple, igual que la encuesta pública.
+  if (location.pathname === '/admin/inicio-sesion') {
+    return (
+      <>
+        <ScrollAlInicio />
+        <PaginaInicioSesionAdmin
+          onSuccess={handleLoginSuccess}
+          onAceptarLegal={aceptarLegalDesdeLogin}
+        />
       </>
     );
   }
@@ -494,7 +524,7 @@ function App() {
           {esPreguntasFrecuentes && <Route path="/preguntas-frecuentes" element={<PaginaPreguntasFrecuentes />} />}
           {esLandingCampeche && <Route path="/campus/campeche" element={<PaginaConoceClubs />} />}
         </Routes>
-        {showLogin && <ModalInicioSesion onClose={handleLoginSuccess} onAceptarLegal={aceptarLegalDesdeLogin} />}
+        {mostrarModalLogin && <ModalInicioSesion onClose={handleLoginSuccess} onAceptarLegal={aceptarLegalDesdeLogin} onVerDocumento={abrirDocumentoLegal} />}
       </>
     );
   }
@@ -571,10 +601,11 @@ return (
         onClose={() => setConfirmarLogout(false)}
         onCerrarSesion={handleLogout}
         onOlvidarDispositivo={handleForgetDevice}
+        mostrarOlvidarDispositivo={tieneDispositivoConfiable}
       />
 
-      {showLogin && (
-        <ModalInicioSesion onClose={handleLoginSuccess} onAceptarLegal={aceptarLegalDesdeLogin} />
+      {mostrarModalLogin && (
+        <ModalInicioSesion onClose={handleLoginSuccess} onAceptarLegal={aceptarLegalDesdeLogin} onVerDocumento={abrirDocumentoLegal} />
       )}
 
       {onboardingAbiertoEfectivo && (

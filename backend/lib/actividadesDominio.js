@@ -149,7 +149,11 @@ export function camposRegistroTrineo(campos) {
   return sinTelefono;
 }
 
-export function cotizarCamisaTrineo({ campo, solicita, talla, anterior = null }) {
+export function tieneCampoCamisa(campos = [], plantilla = 'general') {
+  return Array.isArray(campos) && campos.some((campo) => campo?.clave === 'talla');
+}
+
+export function cotizarCamisaActividad({ campo, solicita, talla, anterior = null, nombre = 'Camisa' }) {
   const previo = anterior?.tipo === 'camisa_trineo' ? anterior : null;
   const necesita = solicita === undefined ? previo ? Boolean(previo.lineas.length) : null : solicita;
   if (necesita === null) throw errorActividad('Indica si ya tienes camisa o necesitas una');
@@ -158,14 +162,17 @@ export function cotizarCamisaTrineo({ campo, solicita, talla, anterior = null })
   if (typeof talla !== 'string' || !talla.trim()) throw errorActividad('Selecciona la talla de tu camisa');
   if (previo?.lineas.length === 1 && previo.lineas[0].talla === talla) return previo;
   if (!campo?.opciones?.includes(talla)) throw errorActividad('Selecciona una talla disponible para la camisa');
-  const precio = campo.precio_camisa_centavos;
-  if (!Number.isSafeInteger(precio) || precio < 0 || precio > 100000000) throw errorActividad('El encargado debe configurar el precio de la camisa', 409);
+  const precio = campo?.precio_camisa_centavos ?? 0;
+  if (!Number.isSafeInteger(precio) || precio < 0 || precio > 100000000) throw errorActividad('Indica un precio válido para la camisa', 409);
   return {
     tipo: 'camisa_trineo', moneda: 'MXN',
-    lineas: [{ id_producto: 'camisa_trineo', nombre: 'Camisa del Trineo de los Sueños', cantidad: 1, talla, precio_centavos: precio, subtotal_centavos: precio }],
+    lineas: [{ id_producto: 'camisa_trineo', nombre, cantidad: 1, talla, precio_centavos: precio, subtotal_centavos: precio }],
     total_centavos: precio,
   };
 }
+
+// Compatibilidad con clientes y pruebas históricas del Trineo.
+export const cotizarCamisaTrineo = cotizarCamisaActividad;
 
 export function normalizarCamposActividad(valor, plantilla = 'general', configuracion = null) {
   if (!Array.isArray(valor) || valor.length > 25) throw errorActividad('Configura hasta 25 campos de registro');
@@ -183,7 +190,7 @@ export function normalizarCamposActividad(valor, plantilla = 'general', configur
       tipo: campo.tipo, obligatorio: plantilla === 'trineo' && clave === 'talla' ? false : campo.obligatorio === true,
       opciones: [...new Set(opciones.map((opcion) => textoActividad(opcion, 120, 'Opción', true)))],
     };
-    if (plantilla === 'trineo' && clave === 'talla' && campo.precio_camisa_centavos != null) {
+    if (clave === 'talla' && campo.precio_camisa_centavos != null) {
       if (!Number.isSafeInteger(campo.precio_camisa_centavos) || campo.precio_camisa_centavos < 0 || campo.precio_camisa_centavos > 100000000) throw errorActividad('Indica un precio válido para la camisa');
       resultado.precio_camisa_centavos = campo.precio_camisa_centavos;
     }

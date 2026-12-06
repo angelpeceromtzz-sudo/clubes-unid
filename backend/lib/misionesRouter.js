@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import {
   esMisionesNueva, UUID_MISIONES, errorActividad, estadoRegistroActividad,
-  validarRespuestasActividad, validarContactoInvitado, cotizarPedidoMisiones, esFormatoMegamisiones, validarTelefonoMisiones,
+  validarRespuestasActividad, validarContactoInvitado, cotizarPedidoMisiones, cotizarCamisaActividad, tieneCampoCamisa, esFormatoMegamisiones, validarTelefonoMisiones,
   validarAportacionesActividad, disponibilidadAsistenciaActividad, normalizarCodigoAsistencia,
 } from './actividadesDominio.js';
 import { consultarAsistencia, asistenciaPropia } from './actividadesAsistencia.js';
@@ -90,7 +90,23 @@ export function montarMisiones(router, {
     }
     const contacto = invitado ? validarContactoInvitado(req.body) : { nombre_completo: usuario.nombre_completo, correo: usuario.correo_institucional, telefono: null };
     if (esFormatoMegamisiones(config)) contacto.telefono = validarTelefonoMisiones(invitado ? contacto.telefono : req.body.telefono ?? anterior?.telefono);
-    const pedido = cotizarPedidoMisiones(edicion.configuracion_misiones.productos, req.body.pedido ?? anterior?.pedido?.lineas ?? [], anterior?.pedido);
+    const seleccion = req.body.pedido ?? anterior?.pedido?.lineas ?? [];
+    const lineasProductos = seleccion.filter((linea) => linea?.id_producto !== 'camisa_trineo');
+    // El pedido guardado puede contener una camisa junto con los artículos;
+    // se recotizan los productos por separado para no reutilizar un total combinado.
+    const pedidoProductos = cotizarPedidoMisiones(edicion.configuracion_misiones.productos, lineasProductos);
+    const campoCamisa = edicion.campos_registro.find((campo) => campo.clave === 'talla');
+    const tieneCamisa = tieneCampoCamisa(edicion.campos_registro, edicion.plantilla);
+    const lineaCamisa = seleccion.find((linea) => linea?.id_producto === 'camisa_trineo');
+    const pedidoCamisa = tieneCamisa ? cotizarCamisaActividad({
+      campo: campoCamisa,
+      solicita: true,
+      talla: respuestas.talla,
+      anterior: anterior?.pedido?.lineas.some((linea) => linea.id_producto === 'camisa_trineo') ? { tipo: 'camisa_trineo', lineas: anterior.pedido.lineas.filter((linea) => linea.id_producto === 'camisa_trineo'), total_centavos: anterior.pedido.lineas.filter((linea) => linea.id_producto === 'camisa_trineo').reduce((total, linea) => total + linea.subtotal_centavos, 0) } : null,
+      nombre: 'Camisa de Misiones',
+    }) : null;
+    if (tieneCamisa && (!lineaCamisa || lineaCamisa.talla !== respuestas.talla)) throw errorActividad('La talla de la camisa no coincide con la respuesta del formulario');
+    const pedido = { moneda: 'MXN', lineas: [...pedidoProductos.lineas, ...(pedidoCamisa?.lineas || [])], total_centavos: pedidoProductos.total_centavos + (pedidoCamisa?.total_centavos || 0) };
     if (req.body.total_centavos !== undefined && req.body.total_centavos !== pedido.total_centavos) throw errorActividad('Los precios cambiaron. Actualiza y revisa el total antes de confirmar', 409);
     if (config.codigo_obligatorio && !req.file && !anterior?.codigo_firmado_id) throw errorActividad('Adjunta el PDF firmado del código de conducta');
     if (req.file && !config.codigo_documento) throw errorActividad('El encargado debe cargar primero el código de conducta de esta edición');

@@ -14,7 +14,7 @@ import {
   normalizarOpcionAportacion,
   disponibilidadAsistenciaActividad,
   configuracionMisionesInicial, camposMisiones, esFormatoMegamisiones,
-  camposRegistroTrineo, cotizarCamisaTrineo,
+  camposRegistroTrineo, cotizarCamisaActividad, tieneCampoCamisa,
 } from './actividadesDominio.js';
 
 const FECHAS = ['fecha_inicio', 'fecha_fin', 'inscripcion_desde', 'inscripcion_hasta', 'destacada_desde', 'destacada_hasta'];
@@ -1019,9 +1019,11 @@ export function crearRouterActividades({ db, autenticar, hoy, subirImagen, secre
       const camposPrevios = anterior?.estado === 'confirmado' ? anterior.formulario_snapshot : edicion.campos_registro;
       const campos = edicion.plantilla === 'trineo' ? camposRegistroTrineo(camposPrevios) : camposPrevios;
       const respuestas = validarRespuestasActividad(campos, req.body.respuestas || {});
-      const pedido = edicion.plantilla === 'trineo' ? cotizarCamisaTrineo({
+      const tieneCamisa = tieneCampoCamisa(edicion.campos_registro, edicion.plantilla);
+      const pedido = tieneCamisa ? cotizarCamisaActividad({
         campo: edicion.campos_registro.find((campo) => campo.clave === 'talla'), solicita: req.body.solicita_camisa,
         talla: respuestas.talla, anterior: anterior?.estado === 'confirmado' ? anterior.pedido : null,
+        nombre: edicion.plantilla === 'trineo' ? 'Camisa del Trineo de los Sueños' : 'Camisa',
       }) : null;
       if (pedido && req.body.total_centavos !== undefined && req.body.total_centavos !== pedido.total_centavos) throw errorActividad('El precio de la camisa cambió. Actualiza el formulario y vuelve a intentarlo', 409);
       for (const campo of campos.filter((item) => item.tipo === 'licenciatura' && respuestas[item.clave])) {

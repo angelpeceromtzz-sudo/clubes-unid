@@ -8,6 +8,12 @@ const CLAVES_LEIDO = {
   terminos: 'clubs.legal.terminos.leido',
   privacidad: 'clubs.legal.privacidad.leido',
 };
+// La aceptación explícita de cada casilla se guarda aparte del "leído": abrir
+// el documento para leerlo no debe marcar la casilla por el usuario.
+const CLAVES_ACEPTADO = {
+  terminos: 'clubs.legal.terminos.aceptado',
+  privacidad: 'clubs.legal.privacidad.aceptado',
+};
 const CLAVE_METODO_PENDIENTE = 'clubs.login.metodo-pendiente';
 
 export function leerDocumentosLeidos() {
@@ -27,6 +33,26 @@ export function guardarDocumentoLeido(campo, valor) {
     else sessionStorage.removeItem(CLAVES_LEIDO[campo]);
   } catch {
     // El estado de React sigue funcionando aunque sessionStorage esté bloqueado.
+  }
+}
+
+export function leerAceptacionDocumentos() {
+  try {
+    return {
+      terminos: sessionStorage.getItem(CLAVES_ACEPTADO.terminos) === '1',
+      privacidad: sessionStorage.getItem(CLAVES_ACEPTADO.privacidad) === '1',
+    };
+  } catch {
+    return { terminos: false, privacidad: false };
+  }
+}
+
+export function guardarAceptacionDocumento(campo, valor) {
+  try {
+    if (valor) sessionStorage.setItem(CLAVES_ACEPTADO[campo], '1');
+    else sessionStorage.removeItem(CLAVES_ACEPTADO[campo]);
+  } catch {
+    // Sin almacenamiento la aceptación se mantiene sólo en memoria.
   }
 }
 
@@ -58,6 +84,7 @@ export function limpiarMetodoPendiente() {
 export function limpiarEstadoLegalTemporal() {
   try {
     Object.values(CLAVES_LEIDO).forEach((clave) => sessionStorage.removeItem(clave));
+    Object.values(CLAVES_ACEPTADO).forEach((clave) => sessionStorage.removeItem(clave));
     sessionStorage.removeItem(CLAVE_METODO_PENDIENTE);
   } catch {
     // Nada que limpiar si el almacenamiento no está disponible.

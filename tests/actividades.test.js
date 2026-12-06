@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ELEMENTOS_NAV_ADMIN, ELEMENTOS_NAV_RECTORIA, ELEMENTOS_NAV_COORDINACION, ELEMENTOS_NAV_ALUMNO, ELEMENTOS_NAV_RESPONSABLE_CLUB, ELEMENTOS_NAV_MURAL } from '../src/constants/navegacion.js';
-import { normalizarActividad, normalizarRecursoCatalogo, normalizarEdicionActividad, camposPlantillaActividad, validarPublicacionEdicion, validarRespuestasActividad, validarAportacionesActividad, esDestacadaActividad, estadoRegistroActividad, fechaActividad } from '../shared/actividades.js';
+import { normalizarActividad, normalizarRecursoCatalogo, normalizarEdicionActividad, camposPlantillaActividad, validarPublicacionEdicion, validarRespuestasActividad, validarAportacionesActividad, esDestacadaActividad, estadoRegistroActividad, fechaActividad, tieneCampoCamisa, cotizarCamisaActividad } from '../shared/actividades.js';
 import { disponibilidadAsistenciaActividad, normalizarCodigoAsistencia } from '../shared/actividades.js';
 import { hoyEnCampus } from '../backend/lib/fechasEvento.js';
 import { rutaRegresoActividades } from '../src/utils/rutaRegresoActividades.js';
@@ -10,6 +10,17 @@ import { filtrarCatalogoGestion, seleccionarEdicionGestion } from '../src/utils/
 const campos = camposPlantillaActividad('trineo').map((campo) => campo.clave === 'talla' ? { ...campo, opciones: ['CH', 'M', 'G'] } : campo);
 const edicion = { nombre: 'Edición de prueba', descripcion: '', lugar: 'Campus', fecha_inicio: '2026-12-05', fecha_fin: '2026-12-06', requiere_registro: true, campos_registro: campos, inscripcion_desde: '2026-11-01', inscripcion_hasta: '2026-12-04', destacable: true, destacada_desde: '2026-11-20', destacada_hasta: '2026-12-06', estado: 'publicada', inscripciones_habilitadas: true };
 const catalogo = [{ id_opcion: 1, nombre: 'Aportación de prueba', unidad: 'piezas', cantidad_minima: 2, activa: true }];
+
+test('la camisa solo se ofrece cuando la edición incluye talla', () => {
+  assert.equal(tieneCampoCamisa([]), false);
+  assert.equal(tieneCampoCamisa([{ clave: 'edad' }]), false);
+  assert.equal(tieneCampoCamisa([{ clave: 'talla' }]), true);
+  assert.equal(tieneCampoCamisa([{ clave: 'talla', precio_camisa_centavos: 15000 }]), true);
+  const pedido = cotizarCamisaActividad({ campo: { clave: 'talla', opciones: ['M'], precio_camisa_centavos: 15000 }, solicita: true, talla: 'M', nombre: 'Camisa' });
+  assert.equal(pedido.lineas[0].nombre, 'Camisa');
+  assert.equal(pedido.total_centavos, 15000);
+  assert.equal(cotizarCamisaActividad({ campo: { clave: 'talla', opciones: ['M'] }, solicita: true, talla: 'M' }).total_centavos, 0);
+});
 
 test('el pase de lista incluye todos los días de la edición y es independiente de inscripciones y hora', () => {
   const actividad = { ...edicion, estado_actividad: 'publicada', hora_inicio: '23:59', inscripciones_habilitadas: false };

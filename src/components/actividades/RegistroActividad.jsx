@@ -3,7 +3,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useAutenticacion } from '../../contexts/AuthContext';
 import { useLicenciaturas } from '../../hooks/useLicenciaturas';
 import { actividadService } from '../../services/actividad.service';
-import { validarRespuestasActividad, validarAportacionesActividad, camposRegistroTrineo, cotizarCamisaTrineo, validarContactoInvitado } from '../../../shared/actividades';
+import { validarRespuestasActividad, validarAportacionesActividad, camposRegistroTrineo, cotizarCamisaActividad, tieneCampoCamisa, validarContactoInvitado } from '../../../shared/actividades';
 import { BotonAccion } from '../ui/BotonAccion';
 import { EncabezadoParticipante, EstadoActividad } from './ActividadUI';
 import { RegistroMisiones } from './RegistroMisiones';
@@ -29,8 +29,6 @@ function RegistroActividadAnterior({ edicion, registro, onGuardado, invitado = f
   const [matricula, setMatricula] = useState(usuario?.institutional_id || registro?.matricula || '');
   const [contacto, setContacto] = useState({ nombre_completo: registro?.nombre_completo || '', correo: registro?.correo || '', telefono: registro?.telefono || '' });
   const [respuestas, setRespuestas] = useState(registro?.respuestas || {});
-  // La playera es obligatoria para todas las inscripciones de Trineo.
-  const solicitaCamisa = true;
   const aportacionesAnteriores = (registro?.aportaciones || []).filter((aporte) => !aporte.es_regalo_carta);
   const [aportaciones, setAportaciones] = useState(aportacionesAnteriores.filter((aporte) => aporte.estado !== 'cancelada').map((aporte) => ({ id_opcion: aporte.id_opcion, cantidad: aporte.cantidad })));
   const [carta, setCarta] = useState(registro?.carta || null);
@@ -40,6 +38,9 @@ function RegistroActividadAnterior({ edicion, registro, onGuardado, invitado = f
   const [cancelando, setCancelando] = useState(false);
   const abierta = edicion.estado_registro === 'abierta';
   const usaCartas = edicion.plantilla === 'trineo';
+  const campoCamisa = edicion.campos_registro.find((campo) => campo.clave === 'talla');
+  const tieneCamisa = tieneCampoCamisa(edicion.campos_registro, edicion.plantilla);
+  const solicitaCamisa = tieneCamisa ? true : null;
   const regaloRecibido = registro?.carta?.estado === 'entregada';
     const muestraCartas = usaCartas && edicion.cartas_habilitadas !== false;
     const cartaObligatoria = edicion.carta_obligatoria !== false;
@@ -49,11 +50,10 @@ function RegistroActividadAnterior({ edicion, registro, onGuardado, invitado = f
      return actual ? { ...campo, imagen_url: actual.imagen_url, imagen_public_id: actual.imagen_public_id } : campo;
    }) : edicion.campos_registro;
   const campos = usaCartas ? camposRegistroTrineo(camposPrevios) : camposPrevios;
-  const campoCamisa = edicion.campos_registro.find((campo) => campo.clave === 'talla');
   let pedidoCamisa;
   let errorCamisa = '';
-  if (usaCartas && solicitaCamisa !== null && (!solicitaCamisa || respuestas.talla)) {
-    try { pedidoCamisa = cotizarCamisaTrineo({ campo: campoCamisa, solicita: solicitaCamisa, talla: respuestas.talla, anterior: confirmado ? registro.pedido : null }); }
+  if (tieneCamisa && (!solicitaCamisa || respuestas.talla)) {
+    try { pedidoCamisa = cotizarCamisaActividad({ campo: campoCamisa, solicita: solicitaCamisa, talla: respuestas.talla, anterior: confirmado ? registro.pedido : null, nombre: usaCartas ? 'Camisa del Trineo de los Sueños' : 'Camisa' }); }
     catch (fallo) { errorCamisa = fallo.message; }
   }
   const opcionesRegalosAnteriores = new Set((registro?.aportaciones || []).filter((aporte) => aporte.es_regalo_carta).map((aporte) => aporte.id_opcion));
@@ -69,14 +69,14 @@ function RegistroActividadAnterior({ edicion, registro, onGuardado, invitado = f
     if (pendiente) return;
     setError('');
     try {
-      if (usaCartas && !respuestas.talla) throw new Error('Selecciona la talla de tu playera');
+      if (tieneCamisa && !respuestas.talla) throw new Error('Selecciona la talla de tu camisa');
       if (errorCamisa) throw new Error(errorCamisa);
       validarRespuestasActividad(campos, respuestas);
       validarAportacionesActividad(aportaciones, catalogo, edicion.requiere_aportacion, aportacionesAnteriores);
       if (requiereCarta && !carta) throw new Error('Elige al niño de tu carta antes de confirmar tu inscripción');
       if (invitado) validarContactoInvitado(contacto);
       setPendiente(true);
-      const datos = { ...(invitado ? contacto : { matricula }), respuestas, aportaciones, ...(usaCartas ? { id_carta: carta?.id_carta ?? null, solicita_camisa: solicitaCamisa, total_centavos: pedidoCamisa.total_centavos } : {}) };
+      const datos = { ...(invitado ? contacto : { matricula }), respuestas, aportaciones, ...(tieneCamisa ? { ...(usaCartas ? { id_carta: carta?.id_carta ?? null } : {}), solicita_camisa: solicitaCamisa, total_centavos: pedidoCamisa.total_centavos } : {}) };
       const resultado = invitado ? acceso ? await trineoService.editarInvitado(acceso, datos) : await trineoService.crearInvitado(edicion.id_edicion, datos) : await actividadService.guardarRegistro(edicion.id_edicion, datos);
       onGuardado(invitado ? resultado : 'Tu inscripción está confirmada.');
     } catch (fallo) { setError(fallo.mensajeServidor || fallo.message); if (fallo.status === 409) setVersionCartas((actual) => actual + 1); } finally { setPendiente(false); }
@@ -97,7 +97,7 @@ function RegistroActividadAnterior({ edicion, registro, onGuardado, invitado = f
      {muestraCartas && !registro.carta && <p className="text-sm text-amber-700 dark:text-amber-300">Este registro anterior no tiene carta vinculada.{!regaloRecibido && abierta ? ' Edita tu registro para elegir al niño de tu carta.' : ' Consulta al encargado para revisar tu aportación.'}</p>}
      <dl className="grid gap-3 sm:grid-cols-2">{campos.map((campo) => <div key={campo.clave}><dt className={'text-sm ' + tema.subtitle}>{campo.etiqueta}</dt><dd className="font-semibold">{campo.tipo === 'licenciatura' ? licenciaturas.find((item) => item.id_licenciatura === Number(registro.respuestas[campo.clave]))?.nombre || 'Sin especificar' : registro.respuestas[campo.clave] || 'Sin especificar'}</dd></div>)}</dl>
      <ImagenesResumenActividad campos={campos} respuestas={registro.respuestas} excluirClaves={usaCartas ? ['talla'] : []} />
-     <ResumenCamisaTrineo pedido={registro.pedido} campo={campoCamisa} />
+     {(tieneCamisa || registro?.pedido?.tipo === 'camisa_trineo') && <ResumenCamisaTrineo esTrineo={usaCartas} pedido={registro.pedido} campo={campoCamisa} />}
      {aportacionesAnteriores.filter((aporte) => aporte.estado !== 'cancelada').map((aporte) => <p key={aporte.id_aportacion} className="break-words">Aportación para la actividad · {aporte.nombre}: {Number(aporte.cantidad)} {aporte.unidad} · {aporte.estado}</p>)}
      {abierta && <div className="flex flex-wrap gap-3"><BotonAccion onClick={() => setEditando(true)}>Editar mi registro</BotonAccion>{!invitado && <BotonAccion variant="outline" onClick={() => setCancelando(true)}>Cancelar inscripción</BotonAccion>}</div>}
     {cancelando && <div className="space-y-3" role="alert"><p>¿Confirmas la cancelación de tu inscripción?{registro.carta?.estado === 'reservada' ? ' La carta quedará disponible para otro alumno.' : ''} Las aportaciones recibidas y cualquier asistencia registrada conservarán su historial.</p><div className="flex flex-wrap gap-3"><BotonAccion variant="danger" disabled={pendiente} onClick={cancelar}>Confirmar cancelación</BotonAccion><BotonAccion variant="outline" disabled={pendiente} onClick={() => setCancelando(false)}>Conservar mi inscripción</BotonAccion></div></div>}
@@ -116,7 +116,7 @@ function RegistroActividadAnterior({ edicion, registro, onGuardado, invitado = f
         {invitado ? <><CampoRegistroActividad id={idFormulario + '-nombre'} etiqueta="Nombre completo *"><input id={idFormulario + '-nombre'} className={inputCls} value={contacto.nombre_completo} onChange={(evento) => setContacto((actual) => ({ ...actual, nombre_completo: evento.target.value }))} maxLength={150} required /></CampoRegistroActividad><CampoRegistroActividad id={idFormulario + '-correo'} etiqueta="Correo electrónico *"><input id={idFormulario + '-correo'} className={inputCls} type="email" value={contacto.correo} onChange={(evento) => setContacto((actual) => ({ ...actual, correo: evento.target.value }))} maxLength={254} required /></CampoRegistroActividad><CampoRegistroActividad id={idFormulario + '-telefono'} etiqueta="Teléfono *"><input id={idFormulario + '-telefono'} className={inputCls} type="tel" value={contacto.telefono} onChange={(evento) => setContacto((actual) => ({ ...actual, telefono: evento.target.value }))} maxLength={40} required /></CampoRegistroActividad></> : <><CampoRegistroActividad id={idFormulario + '-nombre'} etiqueta="Nombre completo"><input id={idFormulario + '-nombre'} className={inputCls} value={usuario.nombre_completo || ''} readOnly /></CampoRegistroActividad><CampoRegistroActividad id={idFormulario + '-matricula'} etiqueta="Matrícula *"><input id={idFormulario + '-matricula'} className={inputCls} value={matricula} onChange={(evento) => setMatricula(evento.target.value)} readOnly={Boolean(usuario.institutional_id)} inputMode="numeric" pattern="[0-9]+" maxLength={30} required /></CampoRegistroActividad><CampoRegistroActividad id={idFormulario + '-correo'} etiqueta="Correo electrónico"><input id={idFormulario + '-correo'} className={inputCls} type="email" value={usuario.correo_institucional || ''} readOnly /></CampoRegistroActividad></>}
       {campos.map((campo) => {
         const id = idFormulario + '-' + campo.clave;
-        const esCamisa = usaCartas && campo.clave === 'talla';
+        const esCamisa = tieneCamisa && campo.clave === 'talla';
         // La talla y su imagen se muestran únicamente en el bloque grande de compra.
         if (esCamisa) return null;
         const obligatorio = campo.obligatorio || esCamisa;
@@ -149,9 +149,9 @@ function RegistroActividadAnterior({ edicion, registro, onGuardado, invitado = f
         </div>;
       })}
     </fieldset></div></details>}
-     <ImagenesCuestionarioActividad campos={campos} respuestas={respuestas} excluirClaves={usaCartas && solicitaCamisa !== null ? ['talla'] : []} />
-     {usaCartas && <ResumenCamisaTrineo pedido={pedidoCamisa} campo={solicitaCamisa ? campoCamisa : null} valor={respuestas.talla} onChange={(valor) => responder('talla', valor)} />}
-     <ImagenesResumenActividad campos={campos} respuestas={respuestas} excluirClaves={usaCartas ? ['talla'] : []} />
+     <ImagenesCuestionarioActividad campos={campos} respuestas={respuestas} excluirClaves={tieneCamisa ? ['talla'] : []} />
+     {tieneCamisa && <ResumenCamisaTrineo esTrineo={usaCartas} pedido={pedidoCamisa} campo={solicitaCamisa ? campoCamisa : null} valor={respuestas.talla} onChange={(valor) => responder('talla', valor)} />}
+     <ImagenesResumenActividad campos={campos} respuestas={respuestas} excluirClaves={tieneCamisa ? ['talla'] : []} />
     {error && <p role="alert" className="text-red-600 dark:text-red-400">{error}</p>}
     <div className="flex flex-wrap gap-3"><BotonAccion type="submit" disabled={pendiente || Boolean(errorCamisa)}>{pendiente ? 'Guardando…' : confirmado ? 'Guardar cambios' : 'Confirmar inscripción'}</BotonAccion>{confirmado && <BotonAccion variant="outline" onClick={() => setEditando(false)}>Volver a mi registro</BotonAccion>}</div>
     </fieldset>
