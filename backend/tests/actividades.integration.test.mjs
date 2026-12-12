@@ -271,6 +271,10 @@ describe('actividades: registro, publicación, permisos y transición con Postgr
       const asignadas = await enviar(usuario, 'GET', '/gestion/asignadas');
       assert.ok(asignadas.some((item) => item.id_actividad === actividad.id_actividad));
       assert.ok(asignadas.every((item) => item.id_actividad !== 101 && !('propuesta' in item) && !('id_autor' in item)));
+      const gestionPersonal = await enviar(usuario, 'GET', '/gestion?asignadas=1');
+      assert.ok(gestionPersonal.actividades.some((item) => item.id_actividad === actividad.id_actividad));
+      assert.ok(gestionPersonal.actividades.every((item) => item.tipo === 'actividad'
+        && (item.id_responsable === usuario || item.responsables_ids.includes(usuario))));
       assert.deepEqual(await enviar(usuario, 'GET', '/gestion/asignadas?id_usuario=7'), asignadas);
       await enviar(usuario, 'GET', '/gestion/ediciones/' + edicion.id_edicion);
       await enviar(usuario, 'POST', '/gestion/actividades', {}, 403);

@@ -184,7 +184,7 @@ export function crearRouterActividades({ db, autenticar, hoy, subirImagen, secre
   montarCartasTrineo(router, { db, autenticar, obtenerEdicion, comprobarPublica, comprobarGestion, transaccion, auditar });
 
   router.get('/gestion/asignadas', async (req, res) => {
-    const { rows } = await db.query(`SELECT id_actividad,nombre,descripcion,categoria,estado,slug
+    const { rows } = await db.query(`SELECT id_actividad,nombre,descripcion,categoria,estado,slug,url_imagen
       FROM catalogo_recursos a WHERE tipo='actividad' AND (id_responsable=$1 OR EXISTS (
         SELECT 1 FROM actividades_responsables ar
         WHERE ar.id_actividad=a.id_actividad AND ar.id_usuario=$1))
@@ -220,7 +220,17 @@ export function crearRouterActividades({ db, autenticar, hoy, subirImagen, secre
   });
 
   router.get('/gestion', async (req, res) => {
-    const actividades = (await db.query('SELECT a.*,u.nombre_completo AS responsable_nombre, COALESCE((SELECT array_agg(ar.id_usuario ORDER BY ar.id_usuario) FROM actividades_responsables ar WHERE ar.id_actividad=a.id_actividad), ARRAY[]::int[]) AS responsables_ids FROM catalogo_recursos a LEFT JOIN usuarios u ON u.id_usuario=a.id_responsable WHERE ($1::boolean OR a.id_responsable=$2 OR (a.id_responsable IS NULL AND a.id_autor=$2) OR EXISTS (SELECT 1 FROM actividades_responsables ar WHERE ar.id_actividad=a.id_actividad AND ar.id_usuario=$2)) ORDER BY a.id_actividad', [supervisa(req.user), req.user.id])).rows;
+    const soloAsignadas = req.query.asignadas === '1';
+    const actividades = (await db.query(`SELECT a.*,u.nombre_completo AS responsable_nombre,
+      COALESCE((SELECT array_agg(ar.id_usuario ORDER BY ar.id_usuario) FROM actividades_responsables ar WHERE ar.id_actividad=a.id_actividad), ARRAY[]::int[]) AS responsables_ids
+      FROM catalogo_recursos a LEFT JOIN usuarios u ON u.id_usuario=a.id_responsable
+      WHERE ($1::boolean AND a.tipo='actividad' AND (a.id_responsable=$2 OR EXISTS (
+        SELECT 1 FROM actividades_responsables ar WHERE ar.id_actividad=a.id_actividad AND ar.id_usuario=$2
+      ))) OR (NOT $1::boolean AND ($3::boolean OR a.id_responsable=$2 OR
+        (a.id_responsable IS NULL AND a.id_autor=$2) OR EXISTS (
+          SELECT 1 FROM actividades_responsables ar WHERE ar.id_actividad=a.id_actividad AND ar.id_usuario=$2
+        )))
+      ORDER BY a.id_actividad`, [soloAsignadas, req.user.id, supervisa(req.user)])).rows;
     for (const actividad of actividades) actividad.niveles = (await db.query('SELECT id_nivel FROM clubes_niveles WHERE id_club=$1 ORDER BY id_nivel', [actividad.id_actividad])).rows.map((fila) => fila.id_nivel);
     const ids = actividades.map((item) => item.id_actividad);
     const ediciones = ids.length ? (await db.query('SELECT ' + SELECT_EDICION + DESDE_EDICION + 'WHERE e.id_actividad = ANY($1::int[]) ORDER BY e.id_edicion DESC', [ids])).rows : [];
@@ -262,7 +272,7 @@ export function crearRouterActividades({ db, autenticar, hoy, subirImagen, secre
       const actividad = await obtenerActividad(cliente, req.params.idActividad, true);
       if (actividad.tipo !== 'actividad') throw errorActividad('Los responsables adicionales corresponden a actividades', 409);
       const id = Number(req.params.idUsuario);
-      if (actividad.id_responsable === id) throw errorActividad('El responsable principal se cambia desde su asignación', 409);
+      if (actividad.id_responsable === id) throw errorActividad('El responsable principal no se puede eliminar. Asigna primero a otra persona desde la asignación de responsable principal.', 409);
       const eliminado = (await cliente.query('DELETE FROM actividades_responsables WHERE id_actividad=$1 AND id_usuario=$2 RETURNING id_usuario', [actividad.id_actividad, id])).rows[0];
       if (!eliminado) throw errorActividad('Responsable adicional no encontrado', 404);
       await auditar(cliente, req.user, 'responsable_adicional_retirado', { id_actividad: actividad.id_actividad, id_responsable: id });
@@ -380,7 +390,7 @@ export function crearRouterActividades({ db, autenticar, hoy, subirImagen, secre
         const entrada = { ...entidad, ...entidad.propuesta, ...req.body };
         const adoptando = tipo === 'edicion' && !esFormatoMegamisiones(entidad.configuracion_misiones) && esFormatoMegamisiones(entrada.configuracion_misiones);
         if (adoptando) {
-          if (entidad.plantilla !== 'misiones' || entidad.estado !== 'borrador' || entidad.propuesta) throw errorActividad('El formato MEGAMISIONES solo se puede adoptar en borradores sin inscripciones', 409);
+          if (entidad.plantilla !== 'misiones' || entidad.estado !== 'borrador' || entidad.propuesta) throw errorActividad('El formato ampliado de Misiones solo se puede adoptar en borradores sin inscripciones', 409);
           if ((await cliente.query('SELECT 1 FROM actividades_registros WHERE id_edicion=$1 LIMIT 1', [entidad.id_edicion])).rows.length) throw errorActividad('Esta edición ya tiene registros; conserva su formulario anterior', 409);
         }
         const datos = normalizar(entrada, entidad, adoptando);

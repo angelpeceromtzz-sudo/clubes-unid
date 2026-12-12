@@ -16,21 +16,22 @@ import { filtrarCatalogoGestion, seleccionarEdicionGestion, tieneRevisionPendien
 
 export function GestionActividades({onLoginClick,integrada=false,tipoFijo,soloDetalle=false,estadoInicial='todos'}) {
   const {usuario,authReady}=useAutenticacion();
-  const {datos,error,cargando,recargar}=useActividadRecurso(usuario ? '/gestion' : null,usuario?.id_usuario || usuario?.id,true);
-  const {tema,cardCls,inputCls}=useTheme();
   const [parametros]=useSearchParams();
+  const modoAsignadas=parametros.get('asignadas')==='1';
+  const {datos,error,cargando,recargar}=useActividadRecurso(usuario ? '/gestion'+(modoAsignadas ? '?asignadas=1' : '') : null,usuario?.id_usuario || usuario?.id,true);
+  const {tema,cardCls,inputCls}=useTheme();
   const [seleccion,setSeleccion]=useState(Number(parametros.get('registro')) || null);
   const [seleccionEdicion,setSeleccionEdicion]=useState(null);
   const [filtroTipo,setFiltroTipo]=useState('todos');
   const [filtroEstado,setFiltroEstado]=useState(estadoInicial);
   const [creando,setCreando]=useState(!soloDetalle && parametros.get('crear')==='1');
   const puedeCrearActividad=ROLES_CREAN_ACTIVIDADES.includes(usuario?.id_rol) && Boolean(datos?.puede_crear);
-  const mostrarCreacion=creando && puedeCrearActividad;
+  const mostrarCreacion=creando && puedeCrearActividad && !modoAsignadas;
   const [editor,setEditor]=useState(null);
   const [pendiente,setPendiente]=useState(false);
   const [errorOperacion,setErrorOperacion]=useState('');
   const [mensaje,setMensaje]=useState('');
-  const tipoVisible=tipoFijo || filtroTipo;
+  const tipoVisible=modoAsignadas ? 'actividad' : tipoFijo || filtroTipo;
   const visibles=filtrarCatalogoGestion(datos?.actividades || [],datos?.ediciones || [],tipoVisible,filtroEstado);
   const actividad=visibles.find((item)=>item.id_actividad===seleccion) || (!soloDetalle && visibles[0]);
   const ediciones=(datos?.ediciones || []).filter((item)=>item.id_actividad===actividad?.id_actividad);
@@ -46,10 +47,10 @@ export function GestionActividades({onLoginClick,integrada=false,tipoFijo,soloDe
   function actualizar(confirmacion='Cambios guardados.'){setMensaje(confirmacion);recargar();}
   return <Contenedor className={integrada ? 'space-y-6 min-w-0' : 'max-w-7xl mx-auto px-6 py-10 space-y-6'}>
     {!integrada && <NavegacionActividades/>}
-    {!editor && <header className="space-y-2"><Titulo className={'text-3xl font-black '+tema.title}>{soloDetalle ? 'Publicación del club' : usuario?.id_rol===4 ? 'Revisión de actividades' : tipoFijo==='actividad' ? 'Gestionar actividades' : 'Clubes y actividades'}</Titulo>{soloDetalle && <p className={'text-sm '+tema.subtitle}>Consulta su presentación y administra las fotografías.</p>}</header>}
+    {!editor && <header className="space-y-2"><Titulo className={'text-3xl font-black '+tema.title}>{modoAsignadas ? 'Administrar actividad asignada' : soloDetalle ? 'Publicación del club' : usuario?.id_rol===4 ? 'Revisión de actividades' : tipoFijo==='actividad' ? 'Gestionar actividades' : 'Clubes y actividades'}</Titulo>{soloDetalle && <p className={'text-sm '+tema.subtitle}>Consulta su presentación y administra las fotografías.</p>}</header>}
     {mensaje && <p role="status" className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{mensaje}</p>}
     {!authReady || cargando ? <Spinner/> : !usuario ? <BotonAccion onClick={onLoginClick}>Iniciar sesión</BotonAccion> : error ? <div role="alert"><p>{error}</p><BotonAccion onClick={recargar}>Volver a intentar</BotonAccion></div> : <>
-      {!editor && !mostrarCreacion && !soloDetalle && <div aria-label="Acciones y filtros del catálogo" className="flex flex-wrap items-center gap-3">
+      {!editor && !mostrarCreacion && !soloDetalle && !modoAsignadas && <div aria-label="Acciones y filtros del catálogo" className="flex flex-wrap items-center gap-3">
         {!tipoFijo && <select id="filtro-tipo-catalogo" aria-label="Filtrar por tipo" className={inputCls+' h-11 w-full sm:w-52'} value={filtroTipo} onChange={(evento)=>{setFiltroTipo(evento.target.value);elegir(null);}}><option value="todos">Todos los tipos</option><option value="club">Clubes</option><option value="actividad">Actividades</option></select>}
         <select id="filtro-publicacion-catalogo" aria-label="Filtrar por publicación" className={inputCls+' h-11 w-full sm:w-52'} value={filtroEstado} onChange={(evento)=>{setFiltroEstado(evento.target.value);elegir(null);}}><option value="todos">Todos los estados</option><option value="borrador">Borrador</option><option value="pendiente">En revisión</option><option value="publicada">Publicada</option><option value="rechazada">Con observaciones</option><option value="archivada">Archivada</option></select>
         {puedeCrearActividad && <BotonAccion className="h-11 w-full !rounded-lg sm:w-auto sm:min-w-44" onClick={()=>setCreando(true)}>{datos.puede_crear_club && tipoFijo!=='actividad' ? 'Crear club o actividad' : 'Nueva actividad'}</BotonAccion>}

@@ -3,6 +3,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { actividadService } from '../../services/actividad.service';
 import { camposPlantillaActividad, esFormatoMegamisiones } from '../../../shared/actividades';
 import { BotonAccion } from '../ui/BotonAccion';
+import { Icono } from '../ui/Icono';
 import { NIVELES, PARTICIPACION, CUPOS_CLUB } from '../../constants/clubes';
 import { gruposPreguntasMisiones } from '../../constants/preguntasMisiones';
 import { ImagenPregunta } from './ImagenPregunta';
@@ -69,13 +70,15 @@ export function FormularioActividad({ actividad, puedeCrearClub = false, puedePu
 }
 
 export function AsignarEncargadoActividad({ actividad, onGuardado }) {
-  const { inputCls, labelCls } = useTheme();
+  const { inputCls, tema, modoOscuro } = useTheme();
   const [busqueda, setBusqueda] = useState('');
   const [opciones, setOpciones] = useState([]);
-  const [seleccionado, setSeleccionado] = useState('');
+  const [busquedaRealizada, setBusquedaRealizada] = useState(false);
   const [responsables, setResponsables] = useState([]);
   const [error, setError] = useState('');
   const [pendiente, setPendiente] = useState(false);
+  const [menuAbierto, setMenuAbierto] = useState(null);
+  const menuRef = useRef(null);
   useEffect(() => {
     if (actividad.tipo !== 'actividad') return undefined;
     let activo = true;
@@ -84,22 +87,48 @@ export function AsignarEncargadoActividad({ actividad, onGuardado }) {
     }).catch((fallo) => { if (activo) setError(fallo.mensajeServidor || fallo.message); });
     return () => { activo = false; };
   }, [actividad.id_actividad, actividad.tipo]);
+  useEffect(() => {
+    if (menuAbierto === null) return undefined;
+    const cerrarFuera = (evento) => {
+      if (!menuRef.current?.contains(evento.target)) setMenuAbierto(null);
+    };
+    const cerrarEscape = (evento) => {
+      if (evento.key === 'Escape') setMenuAbierto(null);
+    };
+    document.addEventListener('pointerdown', cerrarFuera);
+    document.addEventListener('keydown', cerrarEscape);
+    return () => {
+      document.removeEventListener('pointerdown', cerrarFuera);
+      document.removeEventListener('keydown', cerrarEscape);
+    };
+  }, [menuAbierto]);
   async function buscar() {
+    if (!busqueda.trim() || pendiente) return;
     setPendiente(true); setError('');
-    try { setOpciones(await actividadService.buscarEncargados(busqueda,actividad.tipo)); }
-    catch (fallo) { setError(fallo.message); } finally { setPendiente(false); }
+    try { setOpciones(await actividadService.buscarEncargados(busqueda,actividad.tipo)); setBusquedaRealizada(true); }
+    catch (fallo) { setError(fallo.mensajeServidor || fallo.message); } finally { setPendiente(false); }
   }
-  async function asignar() {
-    setPendiente(true); setError('');
-    try { await actividadService.asignarEncargado(actividad.id_actividad, Number(seleccionado)); const resultado = await actividadService.listarResponsables(actividad.id_actividad); setResponsables(resultado.responsables || []); onGuardado(); }
-    catch (fallo) { setError(fallo.message); } finally { setPendiente(false); }
+  async function actualizarResponsables() {
+    const resultado = await actividadService.listarResponsables(actividad.id_actividad);
+    setResponsables(resultado.responsables || []);
+    onGuardado();
   }
-  async function agregar() {
-    if (!seleccionado || pendiente) return;
+  async function asignar(idResponsable) {
+    if (!idResponsable || pendiente) return;
     setPendiente(true); setError('');
     try {
-      const resultado = await actividadService.agregarResponsable(actividad.id_actividad, Number(seleccionado));
-      setResponsables(resultado.responsables || []); setSeleccionado(''); onGuardado();
+      await actividadService.asignarEncargado(actividad.id_actividad, Number(idResponsable));
+      await actualizarResponsables();
+      setMenuAbierto(null);
+    } catch (fallo) { setError(fallo.mensajeServidor || fallo.message); } finally { setPendiente(false); }
+  }
+  async function agregar(idResponsable) {
+    if (!idResponsable || pendiente) return;
+    setPendiente(true); setError('');
+    try {
+      const resultado = await actividadService.agregarResponsable(actividad.id_actividad, Number(idResponsable));
+      setResponsables(resultado.responsables || []);
+      onGuardado();
     } catch (fallo) { setError(fallo.mensajeServidor || fallo.message); } finally { setPendiente(false); }
   }
   async function quitar(idResponsable) {
@@ -107,14 +136,62 @@ export function AsignarEncargadoActividad({ actividad, onGuardado }) {
     setPendiente(true); setError('');
     try {
       const resultado = await actividadService.quitarResponsable(actividad.id_actividad, idResponsable);
-      setResponsables(resultado.responsables || []); onGuardado();
+      setResponsables(resultado.responsables || []); setMenuAbierto(null); onGuardado();
     } catch (fallo) { setError(fallo.mensajeServidor || fallo.message); } finally { setPendiente(false); }
   }
   const lista = responsables.length ? responsables : (actividad.responsable_nombre ? [{ id_usuario: actividad.id_responsable, nombre_completo: actividad.responsable_nombre, principal: true }] : []);
-  return <section className="space-y-3"><h3 className="font-bold">Responsables</h3>{lista.length ? <div className="space-y-2">{lista.map((responsable) => <div key={responsable.id_usuario} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-400/25 px-3 py-2 text-sm"><span>{responsable.nombre_completo}{responsable.principal ? ' · Principal' : ''}</span>{actividad.tipo === 'actividad' && !responsable.principal && <BotonAccion variant="outline" size="sm" disabled={pendiente} onClick={() => quitar(responsable.id_usuario)}>Quitar</BotonAccion>}</div>)}</div> : <p className="text-sm">Sin responsable asignado</p>}<div className="flex flex-wrap items-end gap-3"><label className={labelCls}>Buscar por nombre<input className={inputCls} value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} maxLength={100} /></label><BotonAccion variant="outline" disabled={pendiente} onClick={buscar}>Buscar</BotonAccion></div>
-     {opciones.length > 0 && <div className="flex flex-wrap items-end gap-3"><label className={labelCls}>Seleccionar responsable<select aria-label="Seleccionar responsable" className={inputCls} value={seleccionado} onChange={(evento) => setSeleccionado(evento.target.value)}><option value="">Selecciona una persona</option>{opciones.map((opcion) => <option key={opcion.id_usuario} value={opcion.id_usuario}>{opcion.nombre_completo}</option>)}</select></label><BotonAccion disabled={!seleccionado || pendiente} onClick={actividad.tipo === 'actividad' ? agregar : asignar}>{actividad.tipo === 'actividad' ? 'Agregar responsable' : 'Asignar responsable principal'}</BotonAccion></div>}
-     {error && <p role="alert">{error}</p>}
-   </section>;
+  const opcionesDisponibles = opciones.filter((opcion) => !lista.some((responsable) => Number(responsable.id_usuario) === Number(opcion.id_usuario)));
+  return <section className="space-y-4">
+    <h3 className="font-bold">Responsables</h3>
+    {lista.length ? <ul className="divide-y divide-slate-400/20 rounded-xl border border-slate-400/25">
+      {lista.map((responsable) => {
+        const principal = Boolean(responsable.principal);
+        const abierto = menuAbierto === responsable.id_usuario;
+        return <li key={responsable.id_usuario} className="flex min-h-14 items-center justify-between gap-3 px-3 py-2.5 text-sm">
+          <span className={'min-w-0 flex-1 break-words font-medium ' + tema.title}>{responsable.nombre_completo}</span>
+          {actividad.tipo === 'actividad' && <div className="relative shrink-0" ref={abierto ? menuRef : null}>
+            <button type="button" aria-label={'Acciones para ' + responsable.nombre_completo} aria-haspopup="menu" aria-expanded={abierto}
+              onClick={() => setMenuAbierto(abierto ? null : responsable.id_usuario)}
+              className={'grid h-9 w-9 place-items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 ' + (modoOscuro ? 'text-slate-300 hover:bg-slate-700' : 'text-slate-600 hover:bg-slate-100')}>
+              <Icono nombre="dots-horizontal" className="h-5 w-5"/>
+            </button>
+            {abierto && <div role="menu" aria-label={'Acciones para ' + responsable.nombre_completo} className={'absolute right-0 top-full z-30 mt-1 w-64 rounded-xl border p-2 shadow-xl ' + (modoOscuro ? 'border-slate-700 bg-[#111b32]' : 'border-slate-200 bg-white')}>
+              {!principal && <button type="button" role="menuitem" disabled={pendiente} onClick={() => asignar(responsable.id_usuario)} className={'w-full rounded-lg px-3 py-2.5 text-left font-semibold disabled:cursor-not-allowed disabled:opacity-50 ' + (modoOscuro ? 'hover:bg-slate-800' : 'hover:bg-slate-100')}>Hacer responsable principal</button>}
+              <button type="button" role="menuitem" disabled={principal || pendiente} onClick={() => quitar(responsable.id_usuario)} className={'w-full rounded-lg px-3 py-2.5 text-left font-semibold text-red-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-red-400 ' + (modoOscuro ? 'hover:bg-slate-800' : 'hover:bg-slate-100')}>Eliminar</button>
+              {principal && <p className={'px-3 pb-2 text-xs leading-relaxed ' + tema.subtitle}>El responsable principal se cambia desde su asignación; asigna primero a otra persona.</p>}
+            </div>}
+          </div>}
+        </li>;
+      })}
+    </ul> : <p className={'text-sm ' + tema.subtitle}>Sin responsable asignado</p>}
+    <div className="space-y-3">
+      <label className={'block space-y-2 text-sm font-semibold ' + tema.title}>Buscar por nombre
+        <div className="relative">
+          <Icono nombre="search" className={'pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 ' + tema.subtitle}/>
+          <input aria-label="Buscar responsable por nombre" className={inputCls + ' h-11 w-full pl-10 pr-12'} value={busqueda} onChange={(evento) => { setBusqueda(evento.target.value); setOpciones([]); setBusquedaRealizada(false); }} maxLength={100}
+            onKeyDown={(evento) => { if (evento.key === 'Enter') { evento.preventDefault(); buscar(); } }}/>
+          {busqueda ? <button type="button" aria-label="Limpiar búsqueda" onClick={() => { setBusqueda(''); setOpciones([]); setBusquedaRealizada(false); }}
+            className={'absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full ' + (modoOscuro ? 'text-slate-300 hover:bg-slate-700' : 'text-slate-600 hover:bg-slate-100')}>
+            <Icono nombre="close" className="h-4 w-4"/>
+          </button> : <button type="button" aria-label="Buscar responsables" disabled={pendiente} onClick={buscar}
+            className={'absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full disabled:opacity-50 ' + (modoOscuro ? 'text-slate-300 hover:bg-slate-700' : 'text-slate-600 hover:bg-slate-100')}>
+            <Icono nombre="search" className="h-4 w-4"/>
+          </button>}
+        </div>
+      </label>
+      {busqueda.trim() && <BotonAccion variant="outline" size="sm" disabled={pendiente} onClick={buscar}>{pendiente ? 'Buscando…' : 'Buscar'}</BotonAccion>}
+      {opcionesDisponibles.length > 0 && <ul aria-label="Resultados de búsqueda" className="divide-y divide-slate-400/20 rounded-xl border border-slate-400/25">
+        {opcionesDisponibles.map((opcion) => <li key={opcion.id_usuario} className="flex min-h-14 items-center justify-between gap-3 px-3 py-2">
+          <span className={'min-w-0 break-words text-sm font-medium ' + tema.title}>{opcion.nombre_completo}</span>
+          <BotonAccion size="sm" disabled={pendiente} onClick={() => actividad.tipo === 'actividad' ? agregar(opcion.id_usuario) : asignar(opcion.id_usuario)}>
+            {actividad.tipo === 'actividad' ? 'Agregar' : 'Asignar principal'}
+          </BotonAccion>
+        </li>)}
+      </ul>}
+      {busquedaRealizada && opcionesDisponibles.length === 0 && !pendiente && <p className={'text-sm ' + tema.subtitle}>{opciones.length ? 'Todas las personas encontradas ya están en la lista.' : 'No se encontraron personas con ese nombre.'}</p>}
+    </div>
+      {error && <p role="alert">{error}</p>}
+  </section>;
 }
 
 export function EditorCamposActividad({ campos, plantilla, configuracion, idEdicion, onChange }) {
