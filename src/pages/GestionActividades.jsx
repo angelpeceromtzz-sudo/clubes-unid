@@ -56,8 +56,9 @@ export function GestionActividades({onLoginClick,integrada=false,tipoFijo,soloDe
     if(!selector || !activa) return;
     const limites=selector.getBoundingClientRect();
     const limitesActiva=activa.getBoundingClientRect();
-    if(limitesActiva.left<limites.left) selector.scrollBy({left:limitesActiva.left-limites.left-8,behavior:'smooth'});
-    else if(limitesActiva.right>limites.right) selector.scrollBy({left:limitesActiva.right-limites.right+8,behavior:'smooth'});
+    const centroActiva=selector.scrollLeft+limitesActiva.left-limites.left+limitesActiva.width/2;
+    const desplazamiento=Math.max(0,Math.min(centroActiva-selector.clientWidth/2,selector.scrollWidth-selector.clientWidth));
+    if(Math.abs(desplazamiento-selector.scrollLeft)>1) selector.scrollTo({left:desplazamiento,behavior:'smooth'});
   },[seccionMostrada]);
   const Contenedor=integrada ? 'section' : 'main';
   const Titulo=integrada ? 'h2' : 'h1';
