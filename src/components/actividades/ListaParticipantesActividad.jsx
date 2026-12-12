@@ -41,7 +41,7 @@ export function ListaParticipantesActividad({
   const { tema, inputCls, modoOscuro, cardCls } = useTheme();
   const { solicitarAdminSecret } = useAdminSecret();
   const tieneCamisa = (edicion?.campos_registro || []).some((campo) => campo.clave === 'talla');
-  const superficieSeccion = modoOscuro ? 'border-slate-700/50 bg-[#18223f]/35' : 'border-slate-200 bg-slate-50';
+  const superficieSeccion = modoOscuro ? 'border-slate-700/50 bg-transparent' : 'border-slate-200 bg-transparent';
   const tituloSeccion = modoOscuro ? 'text-amber-300' : 'text-amber-800';
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState('todos');
