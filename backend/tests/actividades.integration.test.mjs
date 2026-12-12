@@ -19,6 +19,7 @@ describe('actividades: registro, publicación, permisos y transición con Postgr
   const datosEdicion = (plantilla) => ({ nombre: 'Edición QA', descripcion: 'Edición ficticia de pruebas', lugar: 'Campus QA', fecha_inicio: '2026-12-05', fecha_fin: '2026-12-06', hora_inicio: '10:00', requiere_registro: true, requiere_aportacion: plantilla === 'trineo', ...(plantilla === 'misiones' ? { configuracion_misiones: configuracionMisionesInicial(null) } : {}), campos_registro: camposPlantillaActividad(plantilla, plantilla === 'misiones' ? configuracionMisionesInicial(null) : null).map((campo) => campo.clave === 'talla' ? { ...campo, opciones: ['CH', 'M', 'G'] } : campo), inscripcion_desde: '2026-11-01', inscripcion_hasta: '2026-12-04', destacable: true, destacada_desde: '2026-11-10', destacada_hasta: '2026-12-06' });
   const cartasQa = {};
   const inscripcion = (aportes = true, usuario = 1) => ({ matricula: '99999999', respuestas: { edad: 20, talla: 'M', licenciatura: 1, telefono: '5551234567' }, solicita_camisa: false, total_centavos: 0, ...(aportes ? { id_carta: cartasQa[usuario] } : {}), aportaciones: aportes ? [{ id_opcion: opcion1, cantidad: 1 }, { id_opcion: opcion2, cantidad: 2 }] : [] });
+  const pdfEliminados = [];
 
   async function enviar(usuario, metodo, ruta, datos, esperado = 200) {
     const respuesta = await fetch(base + ruta, { method: metodo, headers: { 'Content-Type': 'application/json', ...(usuario ? { 'x-usuario-qa': String(usuario) } : {}) }, ...(datos === undefined ? {} : { body: JSON.stringify(datos) }) });
@@ -58,7 +59,7 @@ describe('actividades: registro, publicación, permisos y transición con Postgr
     const app = express();
     app.use(express.json());
     app.use('/api/bitacora', crearRouterConsultaActividad({db,autenticar}));
-    app.use('/api/actividades', crearRouterActividades({ db, autenticar, hoy: () => '2026-11-14', subirImagen, secretoAdmin: 'qa-secret', limpiarImagenes: async (archivos) => limpiadas.push(...archivos) }));
+    app.use('/api/actividades', crearRouterActividades({ db, autenticar, hoy: () => '2026-11-14', subirImagen, secretoAdmin: 'qa-secret', almacenPdf: { eliminar: async ({ public_id }) => pdfEliminados.push(public_id), guardar: async () => ({ public_id: 'qa/pdf' }), leer: async () => Buffer.from('%PDF') }, limpiarImagenes: async (archivos) => limpiadas.push(...archivos) }));
     servidor = app.listen(0, '127.0.0.1');
     await new Promise((resolve) => servidor.once('listening', resolve));
     base = 'http://127.0.0.1:' + servidor.address().port + '/api/actividades';
@@ -271,6 +272,10 @@ describe('actividades: registro, publicación, permisos y transición con Postgr
       const asignadas = await enviar(usuario, 'GET', '/gestion/asignadas');
       assert.ok(asignadas.some((item) => item.id_actividad === actividad.id_actividad));
       assert.ok(asignadas.every((item) => item.id_actividad !== 101 && !('propuesta' in item) && !('id_autor' in item)));
+      const gestionPersonal = await enviar(usuario, 'GET', '/gestion?asignadas=1');
+      assert.ok(gestionPersonal.actividades.some((item) => item.id_actividad === actividad.id_actividad));
+      assert.ok(gestionPersonal.actividades.every((item) => item.tipo === 'actividad'
+        && (item.id_responsable === usuario || item.responsables_ids.includes(usuario))));
       assert.deepEqual(await enviar(usuario, 'GET', '/gestion/asignadas?id_usuario=7'), asignadas);
       await enviar(usuario, 'GET', '/gestion/ediciones/' + edicion.id_edicion);
       await enviar(usuario, 'POST', '/gestion/actividades', {}, 403);
@@ -355,6 +360,55 @@ describe('actividades: registro, publicación, permisos y transición con Postgr
     await publicar(22, 'ediciones', edicionMisiones);
     const publico = await enviar(null, 'GET', '/');
     assert.equal(publico.actividades.find((item) => item.id_actividad === trineo).ediciones[0].destacada, true);
+  });
+
+  test('elimina inscripciones generales, Trineo y Misiones y gestiona las cartas según su entrega', async () => {
+    const crearRegistro = async (idEdicion, idUsuario, nombre, matricula) => (await db.query(`INSERT INTO actividades_registros(id_edicion,id_usuario,nombre_completo,matricula,estado)
+      VALUES($1,$2,$3,$4,'confirmado') RETURNING id_registro`, [idEdicion, idUsuario, nombre, matricula])).rows[0].id_registro;
+    const borrar = (idEdicion, idRegistro, password = 'qa-secret') =>
+      enviar(7, 'DELETE', '/gestion/ediciones/' + idEdicion + '/registros/' + idRegistro, { confirmar: true, password });
+
+    const actividadGeneral = await enviar(7, 'POST', '/gestion/actividades', { nombre: 'Actividad general para borrado QA', descripcion: 'Prueba de borrado', categoria: 'Servicio' }, 201);
+    const edicionGeneral = await enviar(7, 'POST', '/gestion/actividades/' + actividadGeneral.id_actividad + '/ediciones', datosEdicion('general'), 201);
+    const opcionGeneral = await enviar(7, 'POST', '/gestion/ediciones/' + edicionGeneral.id_edicion + '/catalogo', { nombre: 'Material QA', unidad: 'piezas', cantidad_minima: 1 }, 201);
+    const registroGeneral = await crearRegistro(edicionGeneral.id_edicion, 31, 'Alumno general QA', '00000031');
+    await db.query("INSERT INTO actividades_asistencias(id_registro,estado,origen) VALUES($1,'presente','qr')", [registroGeneral]);
+    await db.query(`INSERT INTO actividades_aportaciones(id_registro,id_opcion,nombre,unidad,cantidad,cantidad_minima)
+      VALUES($1,$2,'Material QA','piezas',1,1)`, [registroGeneral, opcionGeneral.id_opcion]);
+    const rutaGeneral = '/gestion/ediciones/' + edicionGeneral.id_edicion + '/registros/' + registroGeneral;
+    await enviar(2, 'DELETE', rutaGeneral, { confirmar: true, password: 'qa-secret' }, 403);
+    await enviar(7, 'DELETE', rutaGeneral, { confirmar: true, password: 'incorrecta' }, 403);
+    await borrar(edicionGeneral.id_edicion, registroGeneral);
+    assert.equal((await db.query('SELECT 1 FROM actividades_registros WHERE id_registro=$1', [registroGeneral])).rows.length, 0);
+    assert.equal((await db.query('SELECT 1 FROM actividades_asistencias WHERE id_registro=$1', [registroGeneral])).rows.length, 0);
+    assert.equal((await db.query('SELECT 1 FROM actividades_aportaciones WHERE id_registro=$1', [registroGeneral])).rows.length, 0);
+
+    const registroCartaPendiente = await crearRegistro(edicionTrineo, 11, 'Alumno Trineo pendiente QA', '00000011');
+    const registroCartaEntregada = await crearRegistro(edicionTrineo, 12, 'Alumno Trineo entregada QA', '00000012');
+    const snapshot = JSON.stringify({ nombre: 'Carta QA', edad: 7, deseo: 'Regalo QA' });
+    await db.query('INSERT INTO actividades_cartas_reservas(id_carta,id_registro,carta_snapshot) VALUES($1,$2,$3)', [cartasQa[11], registroCartaPendiente, snapshot]);
+    await db.query(`INSERT INTO actividades_cartas_reservas(id_carta,id_registro,carta_snapshot,recibida,recibida_en)
+      VALUES($1,$2,$3,TRUE,NOW())`, [cartasQa[12], registroCartaEntregada, snapshot]);
+    await db.query('UPDATE actividades_cartas SET activa=FALSE WHERE id_carta=$1', [cartasQa[11]]);
+    const resultadoPendiente = await borrar(edicionTrineo, registroCartaPendiente);
+    const resultadoEntregada = await borrar(edicionTrineo, registroCartaEntregada);
+    assert.deepEqual(resultadoPendiente.cartas_liberadas, [cartasQa[11]]);
+    assert.deepEqual(resultadoPendiente.cartas_entregadas_desactivadas, []);
+    assert.deepEqual(resultadoEntregada.cartas_liberadas, []);
+    assert.deepEqual(resultadoEntregada.cartas_entregadas_desactivadas, [cartasQa[12]]);
+    assert.equal((await db.query('SELECT activa FROM actividades_cartas WHERE id_carta=$1', [cartasQa[11]])).rows[0].activa, true);
+    assert.equal((await db.query('SELECT activa FROM actividades_cartas WHERE id_carta=$1', [cartasQa[12]])).rows[0].activa, false);
+    assert.equal((await db.query('SELECT 1 FROM actividades_cartas_reservas WHERE id_carta=ANY($1::int[])', [[cartasQa[11], cartasQa[12]]])).rows.length, 0);
+
+    const registroMisiones = await crearRegistro(edicionMisiones, 32, 'Alumno Misiones QA', '00000032');
+    const idDocumento = '00000000-0000-4000-8000-000000000032';
+    await db.query(`INSERT INTO misiones_documentos(id_documento,id_actividad,id_edicion,id_registro,tipo,public_id,nombre,bytes,sha256)
+      VALUES($1,$2,$3,$4,'firmado','qa/misiones-delete','codigo-firmado.pdf',4,REPEAT('a',64))`,
+    [idDocumento, misiones, edicionMisiones, registroMisiones]);
+    await db.query('UPDATE actividades_registros SET codigo_firmado_id=$1 WHERE id_registro=$2', [idDocumento, registroMisiones]);
+    await borrar(edicionMisiones, registroMisiones);
+    assert.equal((await db.query('SELECT 1 FROM misiones_documentos WHERE id_documento=$1', [idDocumento])).rows.length, 0);
+    assert.ok(pdfEliminados.includes('qa/misiones-delete'));
   });
 
   test('un alumno con club y tres postulaciones se registra sin alterar sus membresías', async () => {

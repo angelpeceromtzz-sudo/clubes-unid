@@ -96,13 +96,13 @@ export function FormularioEdicionActividad({ actividad, edicion, puedePublicar =
 
   return <form noValidate aria-label="Configurar edición" className="space-y-6" onSubmit={(evento) => { evento.preventDefault(); if (paso < 3) irAPaso(paso + 1); else guardar(false, puedePublicar); }}>
     {operacion?.puede_adoptar_formato && !esFormatoMegamisiones(datos.configuracion_misiones) && <aside className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-400/10 p-4">
-      <h4 className="font-bold">Formato MEGAMISIONES</h4><p className="text-sm">Este borrador no tiene inscripciones. Puedes preparar las cinco secciones del formulario de referencia conservando su catálogo y sus documentos. El cambio se aplicará al guardar.</p>
+      <h4 className="font-bold">Formato MISIONES</h4><p className="text-sm">Este borrador no tiene inscripciones. Puedes preparar las cinco secciones del formulario de referencia conservando su catálogo y sus documentos. El cambio se aplicará al guardar.</p>
       <BotonAccion variant="outline" disabled={ocupado || bloqueado} onClick={() => {
         try { const formato = adoptarFormatoMegamisiones(datos); setDatos((actual) => ({ ...actual, ...formato })); setError(''); }
         catch (fallo) { setError(fallo.message); }
-      }}>Usar formato MEGAMISIONES</BotonAccion>
+      }}>Usar formato MISIONES</BotonAccion>
     </aside>}
-    {edicion && !esFormatoMegamisiones(edicion.configuracion_misiones) && esFormatoMegamisiones(datos.configuracion_misiones) && <p role="status" className="rounded-xl bg-amber-400/10 p-4 text-sm">Formato MEGAMISIONES preparado. Se aplicará al guardar este borrador.</p>}
+    {edicion && !esFormatoMegamisiones(edicion.configuracion_misiones) && esFormatoMegamisiones(datos.configuracion_misiones) && <p role="status" className="rounded-xl bg-amber-400/10 p-4 text-sm">Formato MISIONES preparado. Se aplicará al guardar este borrador.</p>}
     <nav aria-label="Pasos para crear la edición" className="space-y-3">
       <ol className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {PASOS_EDICION.map(({ titulo }, indice) => {

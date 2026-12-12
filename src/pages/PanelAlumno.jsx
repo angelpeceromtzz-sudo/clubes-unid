@@ -165,7 +165,7 @@ export function PanelAlumno() {
         </article>
       </div>
     </section>}
-    {['mi-club','postulaciones'].includes(vistaAlumno) && <TarjetasMiActividad asignacion={asignacion}/>}
+    {['panel','mi-panel','mi-club'].includes(vistaAlumno) && <TarjetasMiActividad asignacion={asignacion}/>}
     {vistaAlumno==='mis-actividades' && <MisActividadesPanel/>}
     {vistaAlumno==='chat-club' && d.club && <ChatClub club={d.club} ocuparPantalla/>}
     {vistaAlumno==='postulaciones' && <section data-tutorial="postulaciones" className="space-y-5"><h2 className={'text-2xl font-bold '+tema.title}>Mis postulaciones</h2>

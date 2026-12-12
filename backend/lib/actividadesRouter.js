@@ -184,7 +184,7 @@ export function crearRouterActividades({ db, autenticar, hoy, subirImagen, secre
   montarCartasTrineo(router, { db, autenticar, obtenerEdicion, comprobarPublica, comprobarGestion, transaccion, auditar });
 
   router.get('/gestion/asignadas', async (req, res) => {
-    const { rows } = await db.query(`SELECT id_actividad,nombre,descripcion,categoria,estado,slug
+    const { rows } = await db.query(`SELECT id_actividad,nombre,descripcion,categoria,estado,slug,url_imagen
       FROM catalogo_recursos a WHERE tipo='actividad' AND (id_responsable=$1 OR EXISTS (
         SELECT 1 FROM actividades_responsables ar
         WHERE ar.id_actividad=a.id_actividad AND ar.id_usuario=$1))
@@ -220,7 +220,17 @@ export function crearRouterActividades({ db, autenticar, hoy, subirImagen, secre
   });
 
   router.get('/gestion', async (req, res) => {
-    const actividades = (await db.query('SELECT a.*,u.nombre_completo AS responsable_nombre, COALESCE((SELECT array_agg(ar.id_usuario ORDER BY ar.id_usuario) FROM actividades_responsables ar WHERE ar.id_actividad=a.id_actividad), ARRAY[]::int[]) AS responsables_ids FROM catalogo_recursos a LEFT JOIN usuarios u ON u.id_usuario=a.id_responsable WHERE ($1::boolean OR a.id_responsable=$2 OR (a.id_responsable IS NULL AND a.id_autor=$2) OR EXISTS (SELECT 1 FROM actividades_responsables ar WHERE ar.id_actividad=a.id_actividad AND ar.id_usuario=$2)) ORDER BY a.id_actividad', [supervisa(req.user), req.user.id])).rows;
+    const soloAsignadas = req.query.asignadas === '1';
+    const actividades = (await db.query(`SELECT a.*,u.nombre_completo AS responsable_nombre,
+      COALESCE((SELECT array_agg(ar.id_usuario ORDER BY ar.id_usuario) FROM actividades_responsables ar WHERE ar.id_actividad=a.id_actividad), ARRAY[]::int[]) AS responsables_ids
+      FROM catalogo_recursos a LEFT JOIN usuarios u ON u.id_usuario=a.id_responsable
+      WHERE ($1::boolean AND a.tipo='actividad' AND (a.id_responsable=$2 OR EXISTS (
+        SELECT 1 FROM actividades_responsables ar WHERE ar.id_actividad=a.id_actividad AND ar.id_usuario=$2
+      ))) OR (NOT $1::boolean AND ($3::boolean OR a.id_responsable=$2 OR
+        (a.id_responsable IS NULL AND a.id_autor=$2) OR EXISTS (
+          SELECT 1 FROM actividades_responsables ar WHERE ar.id_actividad=a.id_actividad AND ar.id_usuario=$2
+        )))
+      ORDER BY a.id_actividad`, [soloAsignadas, req.user.id, supervisa(req.user)])).rows;
     for (const actividad of actividades) actividad.niveles = (await db.query('SELECT id_nivel FROM clubes_niveles WHERE id_club=$1 ORDER BY id_nivel', [actividad.id_actividad])).rows.map((fila) => fila.id_nivel);
     const ids = actividades.map((item) => item.id_actividad);
     const ediciones = ids.length ? (await db.query('SELECT ' + SELECT_EDICION + DESDE_EDICION + 'WHERE e.id_actividad = ANY($1::int[]) ORDER BY e.id_edicion DESC', [ids])).rows : [];
@@ -262,7 +272,7 @@ export function crearRouterActividades({ db, autenticar, hoy, subirImagen, secre
       const actividad = await obtenerActividad(cliente, req.params.idActividad, true);
       if (actividad.tipo !== 'actividad') throw errorActividad('Los responsables adicionales corresponden a actividades', 409);
       const id = Number(req.params.idUsuario);
-      if (actividad.id_responsable === id) throw errorActividad('El responsable principal se cambia desde su asignación', 409);
+      if (actividad.id_responsable === id) throw errorActividad('El responsable principal no se puede eliminar. Asigna primero a otra persona desde la asignación de responsable principal.', 409);
       const eliminado = (await cliente.query('DELETE FROM actividades_responsables WHERE id_actividad=$1 AND id_usuario=$2 RETURNING id_usuario', [actividad.id_actividad, id])).rows[0];
       if (!eliminado) throw errorActividad('Responsable adicional no encontrado', 404);
       await auditar(cliente, req.user, 'responsable_adicional_retirado', { id_actividad: actividad.id_actividad, id_responsable: id });
@@ -380,7 +390,7 @@ export function crearRouterActividades({ db, autenticar, hoy, subirImagen, secre
         const entrada = { ...entidad, ...entidad.propuesta, ...req.body };
         const adoptando = tipo === 'edicion' && !esFormatoMegamisiones(entidad.configuracion_misiones) && esFormatoMegamisiones(entrada.configuracion_misiones);
         if (adoptando) {
-          if (entidad.plantilla !== 'misiones' || entidad.estado !== 'borrador' || entidad.propuesta) throw errorActividad('El formato MEGAMISIONES solo se puede adoptar en borradores sin inscripciones', 409);
+          if (entidad.plantilla !== 'misiones' || entidad.estado !== 'borrador' || entidad.propuesta) throw errorActividad('El formato ampliado de Misiones solo se puede adoptar en borradores sin inscripciones', 409);
           if ((await cliente.query('SELECT 1 FROM actividades_registros WHERE id_edicion=$1 LIMIT 1', [entidad.id_edicion])).rows.length) throw errorActividad('Esta edición ya tiene registros; conserva su formulario anterior', 409);
         }
         const datos = normalizar(entrada, entidad, adoptando);
@@ -482,6 +492,48 @@ export function crearRouterActividades({ db, autenticar, hoy, subirImagen, secre
       FROM actividades_aportaciones p JOIN actividades_registros r ON r.id_registro=p.id_registro WHERE r.id_edicion=$1 ORDER BY p.id_aportacion`, [edicion.id_edicion])).rows;
     const fotos = (await db.query("SELECT * FROM actividades_fotos WHERE id_edicion = $1 AND estado <> 'eliminada' ORDER BY id_foto DESC", [edicion.id_edicion])).rows;
     res.json({ edicion, ...permisosPublicacion(req.user), puede_adoptar_formato: edicion.plantilla === 'misiones' && edicion.estado === 'borrador' && !edicion.propuesta && !registros.length && !esFormatoMegamisiones(edicion.configuracion_misiones), catalogo: await catalogoEdicion(db, edicion.id_edicion), registros: registros.map((registro) => ({ ...registroMisionesSeguro(registro), aportaciones: aportes.filter((aporte) => aporte.id_registro === registro.id_registro) })), fotos });
+  });
+
+  router.delete('/gestion/ediciones/:idEdicion/registros/:idRegistro', async (req, res) => {
+    if (![3, 7].includes(req.user.id_rol)) throw errorActividad('Solo Administración y Coordinación pueden borrar registros', 403);
+    if (!secretoAdmin || req.body?.password !== secretoAdmin || req.body?.confirmar !== true) {
+      throw errorActividad('Confirma el borrado con la contraseña de administración', 403);
+    }
+    const documentos = [];
+    const resultado = await transaccion(async (cliente) => {
+      const edicion = await obtenerEdicion(cliente, req.params.idEdicion, true);
+      comprobarGestion(req.user, edicion);
+      const registro = (await cliente.query('SELECT id_registro FROM actividades_registros WHERE id_edicion=$1 AND id_registro=$2 FOR UPDATE', [edicion.id_edicion, req.params.idRegistro])).rows[0];
+      if (!registro) throw errorActividad('Registro no encontrado en esta edición', 404);
+      documentos.push(...(await cliente.query('SELECT public_id FROM misiones_documentos WHERE id_registro=$1', [registro.id_registro])).rows.map((fila) => fila.public_id));
+      const reservas = (await cliente.query('SELECT id_carta,recibida,cancelada_en FROM actividades_cartas_reservas WHERE id_registro=$1 FOR UPDATE', [registro.id_registro])).rows;
+      const cartasEntregadas = reservas.filter((reserva) => reserva.recibida && !reserva.cancelada_en).map((reserva) => reserva.id_carta);
+      const cartasLiberadas = reservas.filter((reserva) => !reserva.recibida && !reserva.cancelada_en).map((reserva) => reserva.id_carta);
+      if (cartasLiberadas.length) {
+        await cliente.query('UPDATE actividades_cartas SET activa=TRUE WHERE id_carta=ANY($1::int[])', [cartasLiberadas]);
+      }
+      if (cartasEntregadas.length) {
+        await cliente.query('UPDATE actividades_cartas SET activa=FALSE WHERE id_carta=ANY($1::int[])', [cartasEntregadas]);
+      }
+      await cliente.query('DELETE FROM actividades_cartas_reservas WHERE id_registro=$1', [registro.id_registro]);
+      await cliente.query('UPDATE actividades_registros SET codigo_firmado_id=NULL WHERE id_registro=$1', [registro.id_registro]);
+      await cliente.query('DELETE FROM actividades_asistencias WHERE id_registro=$1', [registro.id_registro]);
+      await cliente.query('DELETE FROM misiones_documentos WHERE id_registro=$1', [registro.id_registro]);
+      await cliente.query('DELETE FROM actividades_aportaciones WHERE id_registro=$1', [registro.id_registro]);
+      await cliente.query('DELETE FROM actividades_registros WHERE id_registro=$1', [registro.id_registro]);
+      await auditar(cliente, req.user, 'registro_borrado', {
+        id_edicion: edicion.id_edicion,
+        id_registro: registro.id_registro,
+        cartas_liberadas: cartasLiberadas,
+        cartas_entregadas_desactivadas: cartasEntregadas,
+      });
+      return { borrado: true, id_registro: registro.id_registro, cartas_liberadas: cartasLiberadas, cartas_entregadas_desactivadas: cartasEntregadas };
+    });
+    if (almacenPdf && documentos.length) {
+      const limpieza = await Promise.allSettled(documentos.map((public_id) => almacenPdf.eliminar({ public_id })));
+      if (limpieza.some((item) => item.status === 'rejected')) console.error('[actividades] No se pudieron limpiar todos los PDF del registro borrado');
+    }
+    res.json(resultado);
   });
 
   router.put('/gestion/ediciones/:idEdicion/inscripciones', async (req, res) => {
