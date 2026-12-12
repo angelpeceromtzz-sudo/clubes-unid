@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { actividadService } from '../../services/actividad.service';
+import { useAdminSecret } from '../../contexts/AdminSecretContext';
 import { BotonAccion } from '../ui/BotonAccion';
 import { EncabezadoParticipante } from './ActividadUI';
 import { DatosRegistroMisiones } from './RegistroMisiones';
@@ -33,10 +34,12 @@ export function ListaParticipantesActividad({
   errorCartas,
   recargarCartas,
   editableCartas,
+  puedeBorrarRegistros = false,
   onOperar,
   onActualizar,
 }) {
   const { tema, inputCls, modoOscuro, cardCls } = useTheme();
+  const { solicitarAdminSecret } = useAdminSecret();
   const tieneCamisa = (edicion?.campos_registro || []).some((campo) => campo.clave === 'talla');
   const superficieSeccion = modoOscuro ? 'border-slate-700/50 bg-[#18223f]/35' : 'border-slate-200 bg-slate-50';
   const tituloSeccion = modoOscuro ? 'text-amber-300' : 'text-amber-800';
@@ -84,6 +87,17 @@ export function ListaParticipantesActividad({
       ...actual,
       ...Object.fromEntries(visibles.map((registro) => [registro.id_registro, abierta])),
     }));
+  }
+
+  async function borrarRegistro(registro) {
+    const password = await solicitarAdminSecret({
+      titulo: 'Borrar inscripción',
+      descripcion: `Se borrará definitivamente el registro de ${registro.nombre_completo}${registro.folio ? ` (folio ${registro.folio})` : ''}, junto con su asistencia, aportaciones y archivos asociados. La carta asignada volverá a estar disponible; si ya fue entregada, quedará inactiva. Esta acción no se puede deshacer.`,
+      textoConfirmar: 'Borrar registro',
+      variante: 'danger',
+    });
+    if (password === null) return;
+    await onOperar(() => actividadService.borrarRegistroActividad(edicion.id_edicion, registro.id_registro, password));
   }
 
   return <section aria-label="Lista de participantes" className="min-w-0 space-y-5">
@@ -158,9 +172,9 @@ export function ListaParticipantesActividad({
               key={registro.id_registro}
               open={abierta}
               onToggle={(evento) => cambiarApertura(registro.id_registro, evento.currentTarget.open)}
-              className={'rounded-xl ' + cardCls}
+              className={'relative rounded-xl ' + cardCls}
             >
-              <summary className="cursor-pointer list-none rounded-xl p-4 transition hover:bg-amber-400/10 focus-visible:outline-2 focus-visible:outline-amber-400 [&::-webkit-details-marker]:hidden">
+              <summary className={'cursor-pointer list-none rounded-xl p-4 transition hover:bg-amber-400/10 focus-visible:outline-2 focus-visible:outline-amber-400 [&::-webkit-details-marker]:hidden ' + (puedeBorrarRegistros ? 'pr-14' : '')}>
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="min-w-0 flex-1"><EncabezadoParticipante registro={registro} /></div>
                   {pendientes > 0 && <span className="shrink-0 whitespace-nowrap rounded-full bg-amber-400/20 px-2.5 py-1 text-xs font-bold text-amber-800 dark:text-amber-200">
@@ -168,6 +182,13 @@ export function ListaParticipantesActividad({
                   </span>}
                 </div>
               </summary>
+              {puedeBorrarRegistros && <button
+                type="button"
+                className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full text-lg leading-none text-red-600 hover:bg-red-500/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 dark:text-red-400"
+                aria-label={'Borrar registro de ' + registro.nombre_completo}
+                title="Borrar registro"
+                onClick={() => borrarRegistro(registro)}
+              >×</button>}
               <div className="min-w-0 space-y-4 border-t border-slate-400/20 p-4">
                 {resumen.length > 0 && <div aria-label="Resumen del participante" className="flex flex-wrap gap-2">
                   {resumen.map((dato) => <span key={dato} className="rounded-full border border-amber-400/25 bg-amber-400/10 px-2.5 py-1 text-xs font-medium text-amber-800 dark:text-amber-200">{dato}</span>)}

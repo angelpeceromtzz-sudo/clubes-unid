@@ -65,6 +65,7 @@ export function OperacionEdicionActividad({ actividad, edicion, puedeAprobar, pu
           cartasCargando={cartasGestion.cargando}
           errorCartas={cartasGestion.error}
           recargarCartas={cartasGestion.recargar}
+          puedeBorrarRegistros={[3,7].includes(usuario.id_rol)}
           editableCartas={cartasGestion.datos?.editable !== false}
           onOperar={operar}
           onActualizar={recargar}

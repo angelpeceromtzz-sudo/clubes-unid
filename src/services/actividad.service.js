@@ -28,6 +28,7 @@ export const actividadService = {
   archivar: (tipo, id, archivar) => enviar('/gestion/' + tipo + '/' + id + '/archivo', 'POST', { archivar }),
   borrarActividad: (id) => enviar('/gestion/actividades/' + id, 'DELETE', { confirmar: true }),
   borrarEdicion: (id) => enviar('/gestion/ediciones/' + id, 'DELETE', { confirmar: true }),
+  borrarRegistroActividad: (idEdicion, idRegistro, password) => enviar('/gestion/ediciones/' + idEdicion + '/registros/' + idRegistro, 'DELETE', { confirmar: true, password }),
   asignarEncargado: (id, idResponsable) => enviar('/gestion/actividades/' + id + '/responsable', 'PUT', { id_responsable: idResponsable }),
   listarResponsables: (id) => request(raiz + '/gestion/actividades/' + id + '/responsables'),
   agregarResponsable: (id, idResponsable) => enviar('/gestion/actividades/' + id + '/responsables', 'POST', { id_responsable: idResponsable }),

@@ -494,6 +494,48 @@ export function crearRouterActividades({ db, autenticar, hoy, subirImagen, secre
     res.json({ edicion, ...permisosPublicacion(req.user), puede_adoptar_formato: edicion.plantilla === 'misiones' && edicion.estado === 'borrador' && !edicion.propuesta && !registros.length && !esFormatoMegamisiones(edicion.configuracion_misiones), catalogo: await catalogoEdicion(db, edicion.id_edicion), registros: registros.map((registro) => ({ ...registroMisionesSeguro(registro), aportaciones: aportes.filter((aporte) => aporte.id_registro === registro.id_registro) })), fotos });
   });
 
+  router.delete('/gestion/ediciones/:idEdicion/registros/:idRegistro', async (req, res) => {
+    if (![3, 7].includes(req.user.id_rol)) throw errorActividad('Solo Administración y Coordinación pueden borrar registros', 403);
+    if (!secretoAdmin || req.body?.password !== secretoAdmin || req.body?.confirmar !== true) {
+      throw errorActividad('Confirma el borrado con la contraseña de administración', 403);
+    }
+    const documentos = [];
+    const resultado = await transaccion(async (cliente) => {
+      const edicion = await obtenerEdicion(cliente, req.params.idEdicion, true);
+      comprobarGestion(req.user, edicion);
+      const registro = (await cliente.query('SELECT id_registro FROM actividades_registros WHERE id_edicion=$1 AND id_registro=$2 FOR UPDATE', [edicion.id_edicion, req.params.idRegistro])).rows[0];
+      if (!registro) throw errorActividad('Registro no encontrado en esta edición', 404);
+      documentos.push(...(await cliente.query('SELECT public_id FROM misiones_documentos WHERE id_registro=$1', [registro.id_registro])).rows.map((fila) => fila.public_id));
+      const reservas = (await cliente.query('SELECT id_carta,recibida,cancelada_en FROM actividades_cartas_reservas WHERE id_registro=$1 FOR UPDATE', [registro.id_registro])).rows;
+      const cartasEntregadas = reservas.filter((reserva) => reserva.recibida && !reserva.cancelada_en).map((reserva) => reserva.id_carta);
+      const cartasLiberadas = reservas.filter((reserva) => !reserva.recibida && !reserva.cancelada_en).map((reserva) => reserva.id_carta);
+      if (cartasLiberadas.length) {
+        await cliente.query('UPDATE actividades_cartas SET activa=TRUE WHERE id_carta=ANY($1::int[])', [cartasLiberadas]);
+      }
+      if (cartasEntregadas.length) {
+        await cliente.query('UPDATE actividades_cartas SET activa=FALSE WHERE id_carta=ANY($1::int[])', [cartasEntregadas]);
+      }
+      await cliente.query('DELETE FROM actividades_cartas_reservas WHERE id_registro=$1', [registro.id_registro]);
+      await cliente.query('UPDATE actividades_registros SET codigo_firmado_id=NULL WHERE id_registro=$1', [registro.id_registro]);
+      await cliente.query('DELETE FROM actividades_asistencias WHERE id_registro=$1', [registro.id_registro]);
+      await cliente.query('DELETE FROM misiones_documentos WHERE id_registro=$1', [registro.id_registro]);
+      await cliente.query('DELETE FROM actividades_aportaciones WHERE id_registro=$1', [registro.id_registro]);
+      await cliente.query('DELETE FROM actividades_registros WHERE id_registro=$1', [registro.id_registro]);
+      await auditar(cliente, req.user, 'registro_borrado', {
+        id_edicion: edicion.id_edicion,
+        id_registro: registro.id_registro,
+        cartas_liberadas: cartasLiberadas,
+        cartas_entregadas_desactivadas: cartasEntregadas,
+      });
+      return { borrado: true, id_registro: registro.id_registro, cartas_liberadas: cartasLiberadas, cartas_entregadas_desactivadas: cartasEntregadas };
+    });
+    if (almacenPdf && documentos.length) {
+      const limpieza = await Promise.allSettled(documentos.map((public_id) => almacenPdf.eliminar({ public_id })));
+      if (limpieza.some((item) => item.status === 'rejected')) console.error('[actividades] No se pudieron limpiar todos los PDF del registro borrado');
+    }
+    res.json(resultado);
+  });
+
   router.put('/gestion/ediciones/:idEdicion/inscripciones', async (req, res) => {
     if (typeof req.body.abiertas !== 'boolean') throw errorActividad('Indica si las inscripciones están abiertas');
     res.json(await transaccion(async (cliente) => {
