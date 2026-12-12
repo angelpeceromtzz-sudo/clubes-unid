@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Icono } from '../ui/Icono';
+import { BotonAccion } from '../ui/BotonAccion';
 import { EstadoActividad } from './ActividadUI';
 
 export function GaleriaSocialActividad({ fotos = [], titulo, mostrarEstado = false, acciones, puedeAprobar = false, onRevisar }) {

@@ -7,7 +7,6 @@ import {actividadService} from '../../services/actividad.service';
 import {VistaPreviaActividad} from './VistaPreviaActividad';
 import {AccionesRevisionActividad,FormularioOpcionAporte} from './EditoresActividad';
 import {GestorFotosActividad} from './GestorFotosActividad';
-import {GaleriaSocialActividad} from './GaleriaSocialActividad';
 
 import {TrasladoActividad} from './GestionCatalogoExtra';
 import {BotonAccion} from '../ui/BotonAccion';
@@ -65,8 +64,8 @@ export function OperacionEdicionActividad({ actividad, edicion, puedeAprobar, pu
           cartasCargando={cartasGestion.cargando}
           errorCartas={cartasGestion.error}
           recargarCartas={cartasGestion.recargar}
-          puedeBorrarRegistros={[3,7].includes(usuario.id_rol)}
           editableCartas={cartasGestion.datos?.editable !== false}
+          puedeBorrarRegistros={[3,7].includes(usuario.id_rol)}
           onOperar={operar}
           onActualizar={recargar}
         /></div></details>}
